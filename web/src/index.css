@@ -650,9 +650,40 @@ a {
   cursor: pointer;
 }
 
+.task__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.3rem;
+}
+
+/* „Critic” (R6): a reminder one hour before the deadline. */
+.critical-tag {
+  display: inline-block;
+  padding: 0.05rem 0.5rem;
+  border: 1px solid var(--danger);
+  border-radius: 6px;
+  color: var(--danger);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.task-form__critical {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 0.35rem 0.9rem;
+  font-size: 0.85rem;
+}
+
+.task-form__critical .switch {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
 .category-tag {
   display: inline-block;
-  margin-top: 0.3rem;
   padding: 0.1rem 0.5rem;
   border-radius: 6px;
   background: color-mix(in srgb, var(--text) 8%, transparent);

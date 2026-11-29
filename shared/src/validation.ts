@@ -5,6 +5,8 @@ export interface NewTaskInput {
   due_at: string;
   /** Chosen category (R4); missing or `null` means „Fără categorie”. */
   category_id?: string | null;
+  /** „Critic” (R6): a reminder one hour before the deadline. Missing means `false`. */
+  is_critical?: boolean;
 }
 
 export type NewTaskErrors = Partial<Record<'title' | 'due_at', string>>;

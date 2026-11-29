@@ -21,6 +21,7 @@ export async function createTask(client: KubiClient, input: NewTaskInput): Promi
       due_at: input.due_at,
       // Only when chosen; otherwise the database default (no category) applies.
       ...(input.category_id ? { category_id: input.category_id } : {}),
+      ...(input.is_critical ? { is_critical: true } : {}),
     })
     .select()
     .single();

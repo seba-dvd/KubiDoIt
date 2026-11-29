@@ -1,10 +1,15 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { Link, NavLink, Outlet } from 'react-router';
 
+import { useReminders } from '../hooks/useReminders';
 import { useAuth } from '../state/auth-context';
+import { useTasks } from '../state/tasks-context';
 
 export function AppLayout() {
   const { isDemo } = useAuth();
+  const { tasks } = useTasks();
+  // Reminders for critical tasks, on every page, while the app is open (R6).
+  useReminders(tasks);
   // On phones the navigation collapses behind the menu button (`.nav-toggle` in index.css).
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);

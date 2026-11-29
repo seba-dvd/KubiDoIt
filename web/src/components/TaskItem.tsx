@@ -30,7 +30,12 @@ export function TaskItem({ task, status, category }: TaskItemProps) {
         <p className="task__due muted">
           Termen: <time dateTime={task.due_at}>{formatDue(task.due_at)}</time>
         </p>
-        {category && <span className="category-tag">{category.name}</span>}
+        {(category || task.is_critical) && (
+          <div className="task__tags">
+            {task.is_critical && <span className="critical-tag">Critic</span>}
+            {category && <span className="category-tag">{category.name}</span>}
+          </div>
+        )}
       </div>
       <StatusBadge status={status} />
       <div className="task__actions">
