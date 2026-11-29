@@ -734,7 +734,74 @@ a {
   gap: 0.5rem;
 }
 
-/* Stats */
+/* Stats: period switch, completed count and rate, as in the mobile wireframe. */
+
+.segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  max-width: 420px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.segmented button {
+  padding: 0.55rem 0.75rem;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.segmented button + button {
+  border-left: 1px solid var(--border);
+}
+
+.segmented button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.stats-summary p {
+  margin: 0;
+}
+
+.stats-summary__value {
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-summary__period {
+  font-size: 0.9rem;
+}
+
+.stats-rate {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.stats-rate__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.stats-rate__row h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.stats-rate__note {
+  margin: 0;
+  font-size: 0.85rem;
+}
 
 .stats-grid {
   display: grid;
