@@ -30,7 +30,7 @@ export function createLocalTask(
     description: null,
     due_at: input.due_at,
     manual_status: null,
-    is_critical: false,
+    is_critical: input.is_critical ?? false,
     completed_at: null,
     created_at: timestamp,
     updated_at: timestamp,

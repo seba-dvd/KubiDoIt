@@ -7,6 +7,11 @@ import {
 } from '@kubidoit/shared';
 import { useRef, useState, type FormEvent, type RefObject } from 'react';
 
+import {
+  askReminderPermission,
+  getReminderPermission,
+  type ReminderPermission,
+} from '../lib/notifications';
 import { useTasks } from '../state/tasks-context';
 
 interface TaskFormProps {
@@ -20,9 +25,17 @@ export function TaskForm({ titleInputRef }: TaskFormProps) {
   const [title, setTitle] = useState('');
   /** `''` means „Fără categorie”. */
   const [categoryId, setCategoryId] = useState('');
+  const [critical, setCritical] = useState(false);
+  const [permission, setPermission] = useState<ReminderPermission>(getReminderPermission);
   const [due, setDue] = useState(() => toDateTimeLocalValue(tomorrowAtNoon()));
   const [errors, setErrors] = useState<NewTaskErrors>({});
   const [saving, setSaving] = useState(false);
+
+  async function handleCriticalChange(checked: boolean) {
+    setCritical(checked);
+    // The first time „Critic” is turned on, the browser asks for notifications (it needs a click).
+    if (checked) setPermission(await askReminderPermission());
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -36,11 +49,12 @@ export function TaskForm({ titleInputRef }: TaskFormProps) {
     setSaving(true);
     // A category deleted meanwhile is not sent.
     const category = categories.some((c) => c.id === categoryId) ? categoryId : null;
-    const saved = await addTask({ ...result.value, category_id: category });
+    const saved = await addTask({ ...result.value, category_id: category, is_critical: critical });
     setSaving(false);
     // Not saved (e.g. no connection): keep what was typed; the page shows the error.
     if (!saved) return;
     setTitle('');
+    setCritical(false);
     setDue(toDateTimeLocalValue(tomorrowAtNoon()));
     setErrors({});
   }
@@ -105,6 +119,39 @@ export function TaskForm({ titleInputRef }: TaskFormProps) {
       <button type="submit" className="btn btn--primary task-form__submit" disabled={saving}>
         Adaugă
       </button>
+      <div className="task-form__critical">
+        <label className="switch">
+          <input
+            type="checkbox"
+            role="switch"
+            checked={critical}
+            onChange={(event) => void handleCriticalChange(event.target.checked)}
+            aria-describedby="task-critical-hint"
+          />
+          Critic
+        </label>
+        <span
+          id="task-critical-hint"
+          className={
+            critical && permission !== 'granted' && permission !== 'default'
+              ? 'field-error'
+              : 'muted'
+          }
+        >
+          {criticalHint(critical, permission)}
+        </span>
+      </div>
     </form>
   );
+}
+
+/** Under „Critic”: what the reminder does, or why it will not appear. */
+function criticalHint(critical: boolean, permission: ReminderPermission): string {
+  if (critical && permission === 'denied') {
+    return 'Notificările sunt blocate pentru acest site, așa că nu vei primi remindere. Le poți permite din setările site-ului (iconița de lângă adresă).';
+  }
+  if (critical && permission === 'unsupported') {
+    return 'Browserul nu suportă notificări, așa că nu vei primi remindere.';
+  }
+  return 'Primești o notificare cu o oră înainte de termen, cât timp aplicația e deschisă.';
 }

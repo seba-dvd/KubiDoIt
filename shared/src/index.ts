@@ -8,6 +8,7 @@ export * from './auth';
 export * from './local-task';
 export * from './tasks-reducer';
 export * from './stats';
+export * from './reminders';
 export * from './mock';
 export * from './api';
 export * from './categories';
