@@ -4,6 +4,7 @@ export * from './labels';
 export * from './format';
 export * from './datetime';
 export * from './validation';
+export * from './auth';
 export * from './local-task';
 export * from './tasks-reducer';
 export * from './stats';
