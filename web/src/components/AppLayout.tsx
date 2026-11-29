@@ -1,7 +1,10 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { Link, NavLink, Outlet } from 'react-router';
 
+import { useAuth } from '../state/auth-context';
+
 export function AppLayout() {
+  const { isDemo } = useAuth();
   // On phones the navigation collapses behind the menu button (`.nav-toggle` in index.css).
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -22,9 +25,11 @@ export function AppLayout() {
           <Link to="/tasks" className="brand" onClick={closeMenu}>
             KubiDoIt
           </Link>
-          <span className="pill" title="Datele sunt locale până la conectarea Supabase (R5)">
-            Mod demo
-          </span>
+          {isDemo && (
+            <span className="pill" title="Datele sunt locale până la conectarea Supabase (R5)">
+              Mod demo
+            </span>
+          )}
           <button
             ref={menuButtonRef}
             type="button"
@@ -54,7 +59,7 @@ export function AppLayout() {
             <NavLink to="/stats" onClick={closeMenu}>
               Statistici
             </NavLink>
-            <NavLink to="/login" onClick={closeMenu}>
+            <NavLink to="/account" onClick={closeMenu}>
               Cont
             </NavLink>
           </nav>
