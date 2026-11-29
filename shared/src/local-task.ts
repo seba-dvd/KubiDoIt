@@ -1,4 +1,4 @@
-import type { Task } from './types';
+import type { Category, Task } from './types';
 import type { NewTaskInput } from './validation';
 
 /** Owner of tasks created in demo mode, before authentication exists. */
@@ -25,7 +25,7 @@ export function createLocalTask(
   return {
     id,
     user_id: DEMO_USER_ID,
-    category_id: null,
+    category_id: input.category_id ?? null,
     title: input.title,
     description: null,
     due_at: input.due_at,
@@ -34,5 +34,20 @@ export function createLocalTask(
     completed_at: null,
     created_at: timestamp,
     updated_at: timestamp,
+  };
+}
+
+/** A personal category that only lives on the device (demo mode). */
+export function createLocalCategory(
+  name: string,
+  now: Date,
+  id: string = createLocalId(),
+): Category {
+  return {
+    id,
+    user_id: DEMO_USER_ID,
+    name: name.trim(),
+    color: null,
+    created_at: now.toISOString(),
   };
 }

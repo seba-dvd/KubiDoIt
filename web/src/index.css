@@ -411,7 +411,7 @@ a {
 .task-form {
   display: grid;
   /* minmax(0, …) lets the title field shrink, so the button never overflows on narrow screens */
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
   align-items: start;
   gap: 0.75rem;
 }
@@ -594,6 +594,113 @@ a {
 
 .account__sign-out {
   max-width: 560px;
+}
+
+/* Categories (R4): chips like on mobile (several selected, with ✓), label on each task, grouping. */
+
+.category-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.category-filter__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.category-filter__title {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.category-filter__hint {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.category-filter__summary {
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.filter--add {
+  border-style: dashed;
+  color: var(--text-muted);
+}
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.switch input {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.category-tag {
+  display: inline-block;
+  margin-top: 0.3rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.task-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.task-group__title {
+  margin: 0;
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 1rem;
+}
+
+/* „Categorie nouă” dialog */
+
+.dialog {
+  width: min(420px, calc(100vw - 2rem));
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+
+.dialog h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.dialog__own p {
+  margin: 0;
+}
+
+.dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
 }
 
 /* Stats */

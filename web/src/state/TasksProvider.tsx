@@ -1,11 +1,17 @@
 import {
+  createCategory,
+  createLocalCategory,
   createLocalTask,
+  createMockCategories,
   createMockTasks,
   createTask,
+  deleteCategory,
   deleteTask,
+  listCategories,
   listTasks,
   setTaskStatus as saveTaskStatus,
   tasksReducer,
+  type Category,
 } from '@kubidoit/shared';
 import { useEffect, useMemo, useReducer, useState, type ReactNode } from 'react';
 
@@ -15,10 +21,12 @@ import { TasksContext, type TasksContextValue, type TasksLoadStatus } from './ta
 
 const CHECK_CONNECTION = 'Verifică conexiunea și încearcă din nou.';
 
+const byName = (a: Category, b: Category) => a.name.localeCompare(b.name, 'ro');
+
 /**
- * The task list of the app.
- * Signed in: the tasks of that account, from Supabase through `shared/src/api` (RLS keeps them private).
- * Demo mode (no web/.env): mock tasks that live only in memory.
+ * The tasks and categories of the app.
+ * Signed in: the ones of that account, from Supabase through `shared/src/api` (RLS keeps them private).
+ * Demo mode (no web/.env): mock data that lives only in memory.
  */
 export function TasksProvider({ children }: { children: ReactNode }) {
   const { session, isDemo } = useAuth();
@@ -26,19 +34,23 @@ export function TasksProvider({ children }: { children: ReactNode }) {
   const [tasks, dispatch] = useReducer(tasksReducer, undefined, () =>
     isSupabaseConfigured ? [] : createMockTasks(),
   );
+  const [categories, setCategories] = useState<Category[]>(() =>
+    isSupabaseConfigured ? [] : createMockCategories(),
+  );
   // Whose tasks are in `tasks`, and whether loading them failed.
   const [loaded, setLoaded] = useState<{ userId: string; failed: boolean } | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [reloads, setReloads] = useState(0);
 
-  // Load the list at sign-in (and on „Reîncearcă”).
+  // Load the tasks and categories at sign-in (and on „Reîncearcă”).
   useEffect(() => {
     if (!supabase || !userId) return;
     let cancelled = false;
-    listTasks(supabase).then(
-      (rows) => {
+    Promise.all([listTasks(supabase), listCategories(supabase)]).then(
+      ([taskRows, categoryRows]) => {
         if (cancelled) return;
-        dispatch({ type: 'replaced', tasks: rows });
+        dispatch({ type: 'replaced', tasks: taskRows });
+        setCategories([...categoryRows].sort(byName));
         setLoaded({ userId, failed: false });
       },
       () => {
@@ -70,9 +82,22 @@ export function TasksProvider({ children }: { children: ReactNode }) {
       }
     }
 
+    /** The tasks of a deleted category stay, without a category (`on delete set null`). */
+    function dropCategory(id: string) {
+      setCategories((list) => list.filter((category) => category.id !== id));
+      dispatch({
+        type: 'replaced',
+        tasks: tasks.map((task) =>
+          task.category_id === id ? { ...task, category_id: null } : task,
+        ),
+      });
+    }
+
+    const ready = isDemo || status === 'ready';
     return {
-      // Signed out (or another account still loading): never show someone else's list.
-      tasks: isDemo || status === 'ready' ? tasks : [],
+      // Signed out (or another account still loading): never show someone else's data.
+      tasks: ready ? tasks : [],
+      categories: ready ? categories : [],
       status,
       error:
         status === 'error' ? `Nu am putut încărca activitățile. ${CHECK_CONNECTION}` : actionError,
@@ -121,8 +146,32 @@ export function TasksProvider({ children }: { children: ReactNode }) {
           dispatch({ type: 'upserted', task: await saveTaskStatus(client, id, manualStatus) });
         });
       },
+
+      addCategory: async (name) => {
+        if (!supabase) {
+          setCategories((list) => [...list, createLocalCategory(name, new Date())].sort(byName));
+          return true;
+        }
+        const client = supabase;
+        return save('Categoria nu a putut fi salvată.', async () => {
+          const category = await createCategory(client, { name });
+          setCategories((list) => [...list, category].sort(byName));
+        });
+      },
+
+      removeCategory: async (id) => {
+        if (!supabase) {
+          dropCategory(id);
+          return true;
+        }
+        const client = supabase;
+        return save('Categoria nu a putut fi ștearsă.', async () => {
+          await deleteCategory(client, id);
+          dropCategory(id);
+        });
+      },
     };
-  }, [tasks, status, actionError, isDemo]);
+  }, [tasks, categories, status, actionError, isDemo]);
 
   return <TasksContext value={value}>{children}</TasksContext>;
 }

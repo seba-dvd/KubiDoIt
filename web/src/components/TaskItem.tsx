@@ -1,9 +1,22 @@
-import { formatDue, STATUS_COLORS, type Task, type TaskStatus } from '@kubidoit/shared';
+import {
+  formatDue,
+  STATUS_COLORS,
+  type Category,
+  type Task,
+  type TaskStatus,
+} from '@kubidoit/shared';
 
 import { useTasks } from '../state/tasks-context';
 import { StatusBadge } from './StatusBadge';
 
-export function TaskItem({ task, status }: { task: Task; status: TaskStatus }) {
+interface TaskItemProps {
+  task: Task;
+  status: TaskStatus;
+  /** The task's category, shown as a label under the deadline (as on mobile). */
+  category: Category | null;
+}
+
+export function TaskItem({ task, status, category }: TaskItemProps) {
   const { removeTask, setTaskStatus } = useTasks();
   const isClosed = status === 'completed' || status === 'canceled';
 
@@ -17,6 +30,7 @@ export function TaskItem({ task, status }: { task: Task; status: TaskStatus }) {
         <p className="task__due muted">
           Termen: <time dateTime={task.due_at}>{formatDue(task.due_at)}</time>
         </p>
+        {category && <span className="category-tag">{category.name}</span>}
       </div>
       <StatusBadge status={status} />
       <div className="task__actions">
