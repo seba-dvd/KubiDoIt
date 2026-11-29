@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { filterByCategory, groupByCategory, NO_CATEGORY_LABEL } from './categories';
+import {
+  CATEGORY_NAME_MAX_LENGTH,
+  filterByCategory,
+  groupByCategory,
+  NO_CATEGORY_LABEL,
+  validateCategoryName,
+} from './categories';
 import type { Category, Task } from './types';
 
 const task = (id: string, category_id: string | null): Task => ({
@@ -88,5 +94,31 @@ describe('groupByCategory', () => {
 
   it('fără activități întoarce o listă goală', () => {
     expect(groupByCategory([], [munca, scoala])).toEqual([]);
+  });
+});
+
+describe('validateCategoryName', () => {
+  it('accepts a new name, trimmed', () => {
+    expect(validateCategoryName('  Sport ', [munca, scoala])).toEqual({ ok: true, value: 'Sport' });
+  });
+
+  it('rejects an empty name', () => {
+    expect(validateCategoryName('   ', [])).toEqual({
+      ok: false,
+      error: 'Numele categoriei este obligatoriu.',
+    });
+  });
+
+  it(`rejects names longer than ${CATEGORY_NAME_MAX_LENGTH} characters`, () => {
+    expect(validateCategoryName('a'.repeat(CATEGORY_NAME_MAX_LENGTH), []).ok).toBe(true);
+    expect(validateCategoryName('a'.repeat(CATEGORY_NAME_MAX_LENGTH + 1), []).ok).toBe(false);
+  });
+
+  it('rejects a name that already exists, ignoring case and diacritics', () => {
+    expect(validateCategoryName('munca', [munca])).toEqual({
+      ok: false,
+      error: 'Există deja o categorie cu acest nume.',
+    });
+    expect(validateCategoryName('SCOALA', [scoala]).ok).toBe(false);
   });
 });

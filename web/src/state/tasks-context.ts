@@ -1,4 +1,4 @@
-import type { ManualStatus, NewTaskInput, Task } from '@kubidoit/shared';
+import type { Category, ManualStatus, NewTaskInput, Task } from '@kubidoit/shared';
 import { createContext, useContext } from 'react';
 
 /** `loading` while the list comes from Supabase, `error` if that failed. Demo mode: always `ready`. */
@@ -6,6 +6,8 @@ export type TasksLoadStatus = 'loading' | 'ready' | 'error';
 
 export interface TasksContextValue {
   tasks: Task[];
+  /** Predefined categories (Muncă, Școală, Sală) and the user's own, sorted by name. */
+  categories: Category[];
   status: TasksLoadStatus;
   /** Message for the last failed load or change, or `null`. */
   error: string | null;
@@ -18,6 +20,10 @@ export interface TasksContextValue {
   removeTask: (id: string) => Promise<boolean>;
   /** `null` reactivates the task (back to overdue / upcoming). */
   setTaskStatus: (id: string, status: ManualStatus | null) => Promise<boolean>;
+  /** Expects a name already checked with `validateCategoryName`. */
+  addCategory: (name: string) => Promise<boolean>;
+  /** Its tasks stay, without a category. */
+  removeCategory: (id: string) => Promise<boolean>;
 }
 
 export const TasksContext = createContext<TasksContextValue | null>(null);

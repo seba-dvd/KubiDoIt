@@ -16,7 +16,12 @@ export async function listTasks(client: KubiClient): Promise<Task[]> {
 export async function createTask(client: KubiClient, input: NewTaskInput): Promise<Task> {
   const { data, error } = await client
     .from('tasks')
-    .insert({ title: input.title, due_at: input.due_at })
+    .insert({
+      title: input.title,
+      due_at: input.due_at,
+      // Only when chosen; otherwise the database default (no category) applies.
+      ...(input.category_id ? { category_id: input.category_id } : {}),
+    })
     .select()
     .single();
   if (error) throw error;

@@ -51,3 +51,32 @@ export function groupByCategory(
   if (withoutCategory.length > 0) groups.push({ category: null, tasks: withoutCategory });
   return groups;
 }
+
+/** Same limit as the `name` check constraint in the database. */
+export const CATEGORY_NAME_MAX_LENGTH = 40;
+
+export type CategoryNameValidation = { ok: true; value: string } | { ok: false; error: string };
+
+/** Checks the name of a new personal category against the ones the user already sees. */
+export function validateCategoryName(
+  name: string,
+  existing: readonly Category[],
+): CategoryNameValidation {
+  const value = name.trim();
+  if (!value) return { ok: false, error: 'Numele categoriei este obligatoriu.' };
+  if (value.length > CATEGORY_NAME_MAX_LENGTH) {
+    return {
+      ok: false,
+      error: `Numele poate avea cel mult ${CATEGORY_NAME_MAX_LENGTH} de caractere.`,
+    };
+  }
+  const key = comparable(value);
+  const taken = existing.some((category) => comparable(category.name) === key);
+  if (taken) return { ok: false, error: 'Există deja o categorie cu acest nume.' };
+  return { ok: true, value };
+}
+
+/** „Muncă”, „munca” and „MUNCA” are the same name. */
+function comparable(name: string): string {
+  return name.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('ro');
+}

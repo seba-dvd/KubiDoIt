@@ -3,9 +3,11 @@ export interface NewTaskInput {
   title: string;
   /** Any string `Date.parse` understands, e.g. the value of an `<input type="datetime-local">`. */
   due_at: string;
+  /** Chosen category (R4); missing or `null` means „Fără categorie”. */
+  category_id?: string | null;
 }
 
-export type NewTaskErrors = Partial<Record<keyof NewTaskInput, string>>;
+export type NewTaskErrors = Partial<Record<'title' | 'due_at', string>>;
 
 export type NewTaskValidation =
   { ok: true; value: NewTaskInput } | { ok: false; errors: NewTaskErrors };
