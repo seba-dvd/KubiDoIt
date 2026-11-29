@@ -1,4 +1,4 @@
-# Pachetul L1 – planificare și specificații de proiectare
+| 12 | Specificații tehnice (PDF) | `docs/livrabile/KubiDoIt_Specificatii_Tehnice.pdf` | – | David | regenerat la 19.11.2026, din rândurile 2–6 și 11 + planul de testare |
 
 Responsabil: Pilat David (Project Manager). Prima variantă a acestei liste a scris-o Nicolescu Andreas. Termen: ședința 2 (22.10.2026), depășit. Livrabilul L1 conține, conform charter-ului: project charter, specificații de proiectare (arhitectură, schema bazei de date, wireframe-uri UI, cazuri de utilizare), board Trello, repository GitHub.
 
