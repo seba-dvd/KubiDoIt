@@ -20,8 +20,9 @@ export function TaskForm({ titleInputRef }: TaskFormProps) {
   const [title, setTitle] = useState('');
   const [due, setDue] = useState(() => toDateTimeLocalValue(tomorrowAtNoon()));
   const [errors, setErrors] = useState<NewTaskErrors>({});
+  const [saving, setSaving] = useState(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const result = validateNewTask({ title, due_at: due });
     if (!result.ok) {
@@ -30,7 +31,11 @@ export function TaskForm({ titleInputRef }: TaskFormProps) {
       (result.errors.title ? titleInputRef : dueInputRef).current?.focus();
       return;
     }
-    addTask(result.value);
+    setSaving(true);
+    const saved = await addTask(result.value);
+    setSaving(false);
+    // Not saved (e.g. no connection): keep what was typed; the page shows the error.
+    if (!saved) return;
     setTitle('');
     setDue(toDateTimeLocalValue(tomorrowAtNoon()));
     setErrors({});
@@ -77,7 +82,7 @@ export function TaskForm({ titleInputRef }: TaskFormProps) {
           </span>
         )}
       </div>
-      <button type="submit" className="btn btn--primary task-form__submit">
+      <button type="submit" className="btn btn--primary task-form__submit" disabled={saving}>
         Adaugă
       </button>
     </form>

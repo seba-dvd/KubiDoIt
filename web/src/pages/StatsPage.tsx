@@ -6,15 +6,31 @@ import {
   STATUS_ORDER,
 } from '@kubidoit/shared';
 
+import { ErrorBanner } from '../components/ErrorBanner';
 import { useNow } from '../hooks/useNow';
 import { useTasks } from '../state/tasks-context';
 
 export function StatsPage() {
-  const { tasks } = useTasks();
+  const { tasks, status, error, reload } = useTasks();
   const now = useNow();
   const counts = countByStatus(tasks, now);
   const rate = completionRate(tasks, now);
   const percent = rate === null ? null : Math.round(rate * 100);
+
+  if (status !== 'ready') {
+    return (
+      <section className="page stack">
+        <h1>Statistici</h1>
+        {status === 'loading' ? (
+          <p className="muted" role="status">
+            Se încarcă activitățile…
+          </p>
+        ) : (
+          error && <ErrorBanner message={error} actionLabel="Reîncearcă" onAction={reload} />
+        )}
+      </section>
+    );
+  }
 
   return (
     <section className="page stack">

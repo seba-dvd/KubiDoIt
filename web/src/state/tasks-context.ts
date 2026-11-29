@@ -1,13 +1,23 @@
 import type { ManualStatus, NewTaskInput, Task } from '@kubidoit/shared';
 import { createContext, useContext } from 'react';
 
+/** `loading` while the list comes from Supabase, `error` if that failed. Demo mode: always `ready`. */
+export type TasksLoadStatus = 'loading' | 'ready' | 'error';
+
 export interface TasksContextValue {
   tasks: Task[];
-  /** Expects input already checked with `validateNewTask`. */
-  addTask: (input: NewTaskInput) => void;
-  removeTask: (id: string) => void;
+  status: TasksLoadStatus;
+  /** Message for the last failed load or change, or `null`. */
+  error: string | null;
+  /** Loads the list again (after a failed load). */
+  reload: () => void;
+  /** Hides the message of a failed change. */
+  dismissError: () => void;
+  /** Expects input already checked with `validateNewTask`. Resolves to `false` if it was not saved. */
+  addTask: (input: NewTaskInput) => Promise<boolean>;
+  removeTask: (id: string) => Promise<boolean>;
   /** `null` reactivates the task (back to overdue / upcoming). */
-  setTaskStatus: (id: string, status: ManualStatus | null) => void;
+  setTaskStatus: (id: string, status: ManualStatus | null) => Promise<boolean>;
 }
 
 export const TasksContext = createContext<TasksContextValue | null>(null);
