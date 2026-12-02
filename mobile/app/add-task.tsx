@@ -13,12 +13,14 @@ import { DueDateField } from '@/components/DueDateField';
 import { useTasks } from '@/state/tasks-context';
 
 export default function AddTaskScreen() {
-  const { addTask } = useTasks();
+  const { addTask, error } = useTasks();
   const [title, setTitle] = useState('');
   const [due, setDue] = useState(() => tomorrowAtNoon());
   const [errors, setErrors] = useState<NewTaskErrors>({});
+  const [saving, setSaving] = useState(false);
 
-  function save() {
+  async function save() {
+    if (saving) return;
     const result = validateNewTask({
       title,
       due_at: Number.isNaN(due.getTime()) ? '' : due.toISOString(),
@@ -27,8 +29,12 @@ export default function AddTaskScreen() {
       setErrors(result.errors);
       return;
     }
-    addTask(result.value);
-    router.back();
+
+    setErrors({});
+    setSaving(true);
+    const ok = await addTask(result.value);
+    setSaving(false);
+    if (ok) router.back();
   }
 
   return (
@@ -43,9 +49,12 @@ export default function AddTaskScreen() {
         value={title}
         onChangeText={setTitle}
         maxLength={TITLE_MAX_LENGTH}
+        disabled={saving}
         error={Boolean(errors.title)}
         returnKeyType="done"
-        onSubmitEditing={save}
+        onSubmitEditing={() => {
+          void save();
+        }}
         autoFocus
       />
       <HelperText type="error" visible={Boolean(errors.title)}>
@@ -55,7 +64,20 @@ export default function AddTaskScreen() {
       <HelperText type="error" visible={Boolean(errors.due_at)}>
         {errors.due_at}
       </HelperText>
-      <Button mode="contained" icon="plus" onPress={save}>
+      {error && (
+        <HelperText type="error" visible>
+          {error}
+        </HelperText>
+      )}
+      <Button
+        mode="contained"
+        icon="plus"
+        loading={saving}
+        disabled={saving}
+        onPress={() => {
+          void save();
+        }}
+      >
         Adaugă
       </Button>
     </ScrollView>
