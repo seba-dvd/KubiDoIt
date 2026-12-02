@@ -16,3 +16,21 @@
 **Decizii:** niciuna nouă.
 **Următorul pas:** legarea web-ului de Supabase în `TasksProvider.tsx` (autentificare + `listTasks/createTask/deleteTask/setTaskStatus`).
 **Conversație:** —
+
+## 2026-12-02 — Sincronizare Realtime în aplicații și issue-uri de securitate
+
+**Obiectiv:** să termin #28 (Realtime, termen 03.12) și să planific îmbunătățiri de securitate.
+**Făcut:**
+
+- Am legat `subscribeToTasks()` în `TasksProvider` pe web și pe mobil → commit `820093a` pe `feature/david-backend`; lint, typecheck și 103/103 teste trec.
+- Am creat `web/.env` și `mobile/.env` (URL + cheia publică, ignorate de git) → aplicațiile rulează local pe Supabase, nu în demo.
+- Am creat issue-urile #98–#103 (eticheta `securitate`, sub-issue-uri ale #5): SMTP propriu, confirmare email, parole de minim 8 caractere cu literă mică/mare și cifră, „Am uitat parola”, notificări la schimbarea parolei/emailului, mail la dispozitiv nou.
+
+**A picat / abandonat:**
+
+- `npm test` din VS Code pica la toate suitele (`reading 'config'`) — cauza e calea cu `c:\` mic; `npm ci` și Node 24 n-au ajutat. Rulat din `C:\` trece.
+- Verificarea parolelor scurse (HaveIBeenPwned) — doar pe planul Pro.
+
+**Decizii:** notificarea la dispozitiv nou se construiește de noi (Supabase nu o are); implementarea propusă în #103 e de validat înainte de cod.
+**Următorul pas:** măsurarea O4 pe 03.12, timpii în `docs/testare/`, PR cu `Closes #28`.
+**Conversație:** —

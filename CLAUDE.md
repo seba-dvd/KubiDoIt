@@ -66,14 +66,20 @@ Node **22.12+** is required (24 LTS recommended).
 - `deploy-web.yml` publică pe Vercel la orice push pe `main`, fără să aștepte jobul `verify`.
 - Testul RLS (`supabase/tests/rls_tasks.sql`) se rulează doar manual; nu e în CI.
 - Supabase Realtime nu aplică RLS evenimentelor DELETE: toți abonații primesc ID-urile șterse.
+- Pe laptopul lui David, `npm test` pornit din terminalul VS Code (cale cu `c:\` mic) pică la toate suitele cu `Cannot read properties of undefined (reading 'config')`: Vite încarcă Vitest de două ori. Rulează din `C:\GitHub\KubiDoIt` (cu `C` mare), de ex. din PowerShell: `Set-Location C:\GitHub\KubiDoIt; npx vitest run`. Nu e o problemă de cod; CI-ul e verde.
+- Local rulează Node 26, iar `.nvmrc` cere 24; testele trec și pe 26.
+- După un `git pull` care aduce dependențe noi (ex. `@react-native-community/datetimepicker` pe mobil), rulează `npm install`, altfel typecheck-ul pe mobil pică. Dacă `npm install` modifică doar `"devOptional"` → `"dev"` în `package-lock.json`, e zgomot: `git checkout package-lock.json`.
+- Supabase Auth (Free): SMTP-ul implicit trimite mailuri doar membrilor echipei proiectului, iar *leaked password protection* e doar pe Pro. Notificare la logarea de pe un dispozitiv nou nu există în Supabase (vezi #103).
+- Abonarea Realtime nu recuperează modificările pierdute cât timp conexiunea a căzut: apar abia după o reîncărcare sau după pull-to-refresh.
 
 ## Unde am rămas
 
-Actualizat 2026-11-24. Ultima versiune: v1.6.0 (19.11.2026).
+Actualizat 2026-12-02. Ultima versiune: v1.6.0 (19.11.2026).
 
-- Web-ul de pe Vercel (https://kubi-do-it.vercel.app) rulează încă pe date mock (`createMockTasks()` în `web/src/state/TasksProvider.tsx`), iar formularul de login e dezactivat.
-- API-ul din `shared/src/api/` (`listTasks`, `listCategories`, `subscribeToTasks`) e scris și testat cu un client fals, dar nu e apelat încă din `web/` sau `mobile/`.
-- Termene depășite față de `docs/plan-proiect.md`: autentificarea (05.11) și L2 cu R1–R7 pe Vercel (19.11). Următorul termen: mobil R1–R5 pe 03.12.2026.
-- **Următorul pas:** înlocuiește mock-ul din `TasksProvider.tsx` cu autentificarea și apelurile Supabase, setează `VITE_SUPABASE_*` pe Vercel și adaugă URL-ul Vercel la redirect-urile Auth.
+- Ambele aplicații se loghează în Supabase și încarcă activitățile din baza de date (`main`, PR #96 pentru mobil). Local, `web/.env` și `mobile/.env` sunt completate cu URL-ul proiectului `lhhubxcgsjnxcmzgthtv` și cheia publică.
+- #28 (Realtime, termen 03.12): `subscribeToTasks()` e legat în `web/src/state/TasksProvider.tsx` și `mobile/state/TasksProvider.tsx`, commit `820093a` pe `feature/david-backend`, împins pe GitHub. PR-ul nu e deschis încă.
+- Securitate: issue-urile #98–#103 (SMTP propriu, confirmare email, parole mai puternice, resetare parolă, notificări de securitate, mail la dispozitiv nou), eticheta `securitate`, sub-issue-uri ale #5, fără termen și fără milestone.
+- **Următorul pas:** pe 03.12, măsurarea O4 cu Andrei și Tudor (web ↔ mobil, câte 3–5 încercări pentru adăugare, status și ștergere; țintă ≤ 5 s), timpii în `docs/testare/`, apoi PR din `feature/david-backend` cu `Closes #28`.
+- Pe 17.12 (L3): #51 (documentația backend), #52 (scenariul demonstrației); opțional #40/#41 (grupuri R8).
 
 Istoricul sesiunilor: `docs/jurnal.md`.
