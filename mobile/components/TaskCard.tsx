@@ -30,16 +30,17 @@ export function TaskCard({ task, status }: { task: Task; status: TaskStatus }) {
         <Text variant="bodyMedium">Termen: {formatDue(task.due_at)}</Text>
       </Card.Content>
       <Card.Actions>
-        {task.manual_status === null ? (
-          <>
-            <Button mode="text" onPress={() => setTaskStatus(task.id, 'completed')}>
-              Complet
-            </Button>
-            <Button mode="text" onPress={() => setTaskStatus(task.id, 'canceled')}>
-              Anulează
-            </Button>
-          </>
-        ) : (
+        {task.manual_status === null && (
+          <Button mode="text" onPress={() => setTaskStatus(task.id, 'completed')}>
+            Complet
+          </Button>
+        )}
+        {task.manual_status === null && (
+          <Button mode="text" onPress={() => setTaskStatus(task.id, 'canceled')}>
+            Anulează
+          </Button>
+        )}
+        {task.manual_status !== null && (
           <Button mode="text" onPress={() => setTaskStatus(task.id, null)}>
             Reactivează
           </Button>
