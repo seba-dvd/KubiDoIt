@@ -69,7 +69,7 @@ Node **22.12+** is required (24 LTS recommended).
 - Pe laptopul lui David, `npm test` pornit din terminalul VS Code (cale cu `c:\` mic) pică la toate suitele cu `Cannot read properties of undefined (reading 'config')`: Vite încarcă Vitest de două ori. Rulează din `C:\GitHub\KubiDoIt` (cu `C` mare), de ex. din PowerShell: `Set-Location C:\GitHub\KubiDoIt; npx vitest run`. Nu e o problemă de cod; CI-ul e verde.
 - Local rulează Node 26, iar `.nvmrc` cere 24; testele trec și pe 26.
 - După un `git pull` care aduce dependențe noi (ex. `@react-native-community/datetimepicker` pe mobil), rulează `npm install`, altfel typecheck-ul pe mobil pică. Dacă `npm install` modifică doar `"devOptional"` → `"dev"` în `package-lock.json`, e zgomot: `git checkout package-lock.json`.
-- Supabase Auth (Free): SMTP-ul implicit trimite mailuri doar membrilor echipei proiectului, iar *leaked password protection* e doar pe Pro. Notificare la logarea de pe un dispozitiv nou nu există în Supabase (vezi #103).
+- Supabase Auth (Free): SMTP-ul implicit trimite mailuri doar membrilor echipei proiectului, iar _leaked password protection_ e doar pe Pro. Notificare la logarea de pe un dispozitiv nou nu există în Supabase (vezi #103).
 - Abonarea Realtime nu recuperează modificările pierdute cât timp conexiunea a căzut: apar abia după o reîncărcare sau după pull-to-refresh.
 
 ## Unde am rămas
