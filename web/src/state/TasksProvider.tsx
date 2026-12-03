@@ -10,6 +10,7 @@ import {
   listCategories,
   listTasks,
   setTaskStatus as saveTaskStatus,
+  subscribeToTasks,
   tasksReducer,
   type Category,
 } from '@kubidoit/shared';
@@ -62,6 +63,13 @@ export function TasksProvider({ children }: { children: ReactNode }) {
       cancelled = true;
     };
   }, [userId, reloads]);
+
+  // R5: changes made on another device (or tab) arrive through Supabase Realtime.
+  // Our own changes come back too; `upserted` and `removed` are idempotent, so nothing doubles.
+  useEffect(() => {
+    if (!supabase || !userId) return;
+    return subscribeToTasks(supabase, dispatch);
+  }, [userId]);
 
   let status: TasksLoadStatus = 'ready';
   if (!isDemo && userId) {
