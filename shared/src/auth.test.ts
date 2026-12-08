@@ -4,7 +4,9 @@ import {
   checkPasswordStrength,
   describeAuthError,
   PASSWORD_MIN_LENGTH,
+  PASSWORD_RESET_SENT,
   validateCredentials,
+  validateNewPassword,
 } from './auth';
 
 describe('validateCredentials – login', () => {
@@ -136,6 +138,13 @@ describe('describeAuthError', () => {
     );
   });
 
+  it('same password as before: under the password field', () => {
+    expect(describeAuthError({ code: 'same_password', message: 'x', status: 422 })).toEqual({
+      field: 'password',
+      message: 'Parola nouă trebuie să fie diferită de cea veche.',
+    });
+  });
+
   it('no connection: asks to check the internet', () => {
     const offline = { name: 'AuthRetryableFetchError', message: 'Failed to fetch', status: 0 };
     expect(describeAuthError(offline).message).toMatch(/internetul/);
@@ -146,5 +155,35 @@ describe('describeAuthError', () => {
       field: 'form',
       message: 'A apărut o eroare. Încearcă din nou.',
     });
+  });
+});
+
+describe('validateNewPassword', () => {
+  it('accepts a password that meets every rule, confirmed', () => {
+    expect(validateNewPassword('Parola12', 'Parola12')).toEqual({ ok: true, password: 'Parola12' });
+  });
+
+  it('uses the registration rules and lists what is missing', () => {
+    expect(validateNewPassword('parolamea', 'parolamea')).toEqual({
+      ok: false,
+      errors: { password: 'Parola trebuie să aibă: o literă mare, o cifră.' },
+    });
+  });
+
+  it('requires both fields and a matching confirmation', () => {
+    expect(validateNewPassword('', '')).toEqual({
+      ok: false,
+      errors: { password: 'Parola este obligatorie.', confirmPassword: 'Confirmă parola.' },
+    });
+    expect(validateNewPassword('Parola12', 'Parola13')).toEqual({
+      ok: false,
+      errors: { confirmPassword: 'Parolele nu coincid.' },
+    });
+  });
+});
+
+describe('PASSWORD_RESET_SENT', () => {
+  it('does not say whether the address has an account', () => {
+    expect(PASSWORD_RESET_SENT).toMatch(/^Dacă adresa are cont/);
   });
 });

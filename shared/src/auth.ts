@@ -46,6 +46,14 @@ export function checkPasswordStrength(password: string): PasswordRule[] {
   ];
 }
 
+/** „Parola trebuie să aibă: o literă mare, o cifră.”, or `null` when every rule is met. */
+function missingRulesMessage(password: string): string | null {
+  const missing = checkPasswordStrength(password).filter((rule) => !rule.met);
+  if (missing.length === 0) return null;
+  const list = missing.map((rule) => rule.label.charAt(0).toLowerCase() + rule.label.slice(1));
+  return `Parola trebuie să aibă: ${list.join(', ')}.`;
+}
+
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const INVALID_EMAIL = 'Introdu un email valid, de forma nume@exemplu.ro.';
 
@@ -70,11 +78,8 @@ export function validateCredentials(
     errors.password = 'Parola este obligatorie.';
   } else if (mode === 'register') {
     // Old accounts keep logging in with their old passwords: the rules apply only to new ones.
-    const missing = checkPasswordStrength(input.password).filter((rule) => !rule.met);
-    if (missing.length > 0) {
-      const list = missing.map((rule) => rule.label.charAt(0).toLowerCase() + rule.label.slice(1));
-      errors.password = `Parola trebuie să aibă: ${list.join(', ')}.`;
-    }
+    const missing = missingRulesMessage(input.password);
+    if (missing) errors.password = missing;
   }
 
   if (mode === 'register') {
@@ -87,6 +92,41 @@ export function validateCredentials(
 
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   return { ok: true, value: { email, password: input.password } };
+}
+
+/**
+ * Shown after „Am uitat parola”, whether the address has an account or not,
+ * so the form cannot be used to find out which addresses are registered.
+ */
+export const PASSWORD_RESET_SENT =
+  'Dacă adresa are cont, vei primi în câteva minute un email cu linkul pentru o parolă nouă.';
+
+export type NewPasswordValidation =
+  | { ok: true; password: string }
+  | { ok: false; errors: Pick<CredentialsErrors, 'password' | 'confirmPassword'> };
+
+/** Validates the „Parolă nouă” form (#101) with the same rules as registration (#100). */
+export function validateNewPassword(
+  password: string,
+  confirmPassword: string,
+): NewPasswordValidation {
+  const errors: Pick<CredentialsErrors, 'password' | 'confirmPassword'> = {};
+
+  if (!password) {
+    errors.password = 'Parola este obligatorie.';
+  } else {
+    const missing = missingRulesMessage(password);
+    if (missing) errors.password = missing;
+  }
+
+  if (!confirmPassword) {
+    errors.confirmPassword = 'Confirmă parola.';
+  } else if (confirmPassword !== password) {
+    errors.confirmPassword = 'Parolele nu coincid.';
+  }
+
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
+  return { ok: true, password };
 }
 
 /** The parts of a Supabase `AuthError` used here. */
@@ -119,6 +159,8 @@ export function describeAuthError(error: AuthErrorLike): AuthErrorMessage {
         field: 'password',
         message: `Parola nu este destul de sigură: folosește cel puțin ${PASSWORD_MIN_LENGTH} caractere, cu o literă mică, o literă mare și o cifră.`,
       };
+    case 'same_password':
+      return { field: 'password', message: 'Parola nouă trebuie să fie diferită de cea veche.' };
     case 'email_not_confirmed':
       return { field: 'form', message: 'Confirmă-ți adresa de email, apoi încearcă din nou.' };
     case 'over_request_rate_limit':
