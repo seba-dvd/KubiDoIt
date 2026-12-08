@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { describeAuthError, PASSWORD_MIN_LENGTH, validateCredentials } from './auth';
+import {
+  checkPasswordStrength,
+  describeAuthError,
+  PASSWORD_MIN_LENGTH,
+  validateCredentials,
+} from './auth';
 
 describe('validateCredentials – login', () => {
   it('accepts an email and a password, trimming only the email', () => {
@@ -31,30 +36,74 @@ describe('validateCredentials – login', () => {
 describe('validateCredentials – register', () => {
   const email = 'ana@exemplu.ro';
 
-  it('accepts matching passwords of the minimum length', () => {
-    const password = 'a'.repeat(PASSWORD_MIN_LENGTH);
+  it('accepts matching passwords of the minimum length that meet every rule', () => {
+    const password = 'Parola12';
+    expect(password).toHaveLength(PASSWORD_MIN_LENGTH);
     expect(validateCredentials({ email, password, confirmPassword: password }, 'register')).toEqual(
       { ok: true, value: { email, password } },
     );
   });
 
   it(`rejects passwords shorter than ${PASSWORD_MIN_LENGTH} characters`, () => {
-    const password = 'a'.repeat(PASSWORD_MIN_LENGTH - 1);
+    const password = 'Parola1'; // 7 characters, every other rule met
     const result = validateCredentials({ email, password, confirmPassword: password }, 'register');
     expect(result).toEqual({
       ok: false,
-      errors: { password: `Parola trebuie să aibă cel puțin ${PASSWORD_MIN_LENGTH} caractere.` },
+      errors: { password: `Parola trebuie să aibă: cel puțin ${PASSWORD_MIN_LENGTH} caractere.` },
+    });
+  });
+
+  it('lists every missing rule in one message', () => {
+    const password = 'parolamea'; // long enough, but no upper-case letter and no digit
+    const result = validateCredentials({ email, password, confirmPassword: password }, 'register');
+    expect(result).toEqual({
+      ok: false,
+      errors: { password: 'Parola trebuie să aibă: o literă mare, o cifră.' },
     });
   });
 
   it('requires the confirmation and checks that it matches', () => {
-    expect(validateCredentials({ email, password: 'secret1' }, 'register')).toEqual({
+    expect(validateCredentials({ email, password: 'Secret12' }, 'register')).toEqual({
       ok: false,
       errors: { confirmPassword: 'Confirmă parola.' },
     });
     expect(
-      validateCredentials({ email, password: 'secret1', confirmPassword: 'secret2' }, 'register'),
+      validateCredentials({ email, password: 'Secret12', confirmPassword: 'Secret13' }, 'register'),
     ).toEqual({ ok: false, errors: { confirmPassword: 'Parolele nu coincid.' } });
+  });
+
+  it('keeps old accounts working: the new rules do not apply at login', () => {
+    expect(validateCredentials({ email, password: 'secret' }, 'login').ok).toBe(true);
+  });
+});
+
+describe('checkPasswordStrength', () => {
+  const met = (password: string) =>
+    Object.fromEntries(checkPasswordStrength(password).map((rule) => [rule.id, rule.met]));
+
+  it('lists the four rules in the order the form shows them', () => {
+    expect(checkPasswordStrength('').map((rule) => rule.id)).toEqual([
+      'length',
+      'lower',
+      'upper',
+      'digit',
+    ]);
+  });
+
+  it('marks each rule on its own', () => {
+    expect(met('Parola12')).toEqual({ length: true, lower: true, upper: true, digit: true });
+    expect(met('PAROLA12')).toEqual({ length: true, lower: false, upper: true, digit: true });
+    expect(met('parola12')).toEqual({ length: true, lower: true, upper: false, digit: true });
+    expect(met('Parolaaa')).toEqual({ length: true, lower: true, upper: true, digit: false });
+    expect(met('Pa1')).toEqual({ length: false, lower: true, upper: true, digit: true });
+  });
+
+  it('like the server, counts only ASCII letters (ă, Ș are not lower / upper letters)', () => {
+    expect(met('ăăăăȘȘȘ1')).toEqual({ length: true, lower: false, upper: false, digit: true });
+  });
+
+  it('uses PASSWORD_MIN_LENGTH in the length label', () => {
+    expect(checkPasswordStrength('')[0].label).toBe(`Cel puțin ${PASSWORD_MIN_LENGTH} caractere`);
   });
 });
 
@@ -72,10 +121,10 @@ describe('describeAuthError', () => {
     }
   });
 
-  it('weak password: under the password field', () => {
-    expect(describeAuthError({ code: 'weak_password', message: 'x', status: 422 }).field).toBe(
-      'password',
-    );
+  it('weak password: under the password field, with the real rules', () => {
+    const weak = describeAuthError({ code: 'weak_password', message: 'x', status: 422 });
+    expect(weak.field).toBe('password');
+    expect(weak.message).toContain(`${PASSWORD_MIN_LENGTH} caractere`);
   });
 
   it('understands older servers that send only the message', () => {
