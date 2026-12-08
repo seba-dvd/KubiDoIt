@@ -249,11 +249,17 @@ otp_expiry = 3600
 # subject = "You have been invited"
 # content_path = "./supabase/templates/invite.html"
 
-# Uncomment to customize notification email template
-# [auth.email.notification.password_changed]
-# enabled = true
-# subject = "Your password has been changed"
-# content_path = "./supabase/templates/password_changed_notification.html"
+# Security notifications (#102): the account owner learns when the password or the email changes.
+# The email change notice goes to the old address. Same settings as in the dashboard.
+[auth.email.notification.password_changed]
+enabled = true
+subject = "Parola ta a fost schimbată – KubiDoIt"
+content_path = "./supabase/templates/password_changed_notification.html"
+
+[auth.email.notification.email_changed]
+enabled = true
+subject = "Adresa de email a contului a fost schimbată – KubiDoIt"
+content_path = "./supabase/templates/email_changed_notification.html"
 
 [auth.sms]
 # Allow/disallow new user signups via SMS to your project.
