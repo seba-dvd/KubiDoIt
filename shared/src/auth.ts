@@ -15,8 +15,36 @@ export type CredentialsValidation =
   | { ok: true; value: { email: string; password: string } }
   | { ok: false; errors: CredentialsErrors };
 
-/** Supabase Auth's default minimum; the server checks it as well. */
-export const PASSWORD_MIN_LENGTH = 6;
+/**
+ * Our minimum password length (Supabase's default is 6). The same rule is set on the server
+ * (dashboard + `minimum_password_length` in supabase/config.toml), which rejects weaker passwords.
+ */
+export const PASSWORD_MIN_LENGTH = 8;
+
+/** One password requirement, as the register form shows it in its checklist. */
+export interface PasswordRule {
+  id: 'length' | 'lower' | 'upper' | 'digit';
+  /** Shown under the password field, e.g. „O literă mare”. */
+  label: string;
+  met: boolean;
+}
+
+/**
+ * Checks a new password against the server's rules (`lower_upper_letters_digits`).
+ * Only ASCII letters count, like on the server: „ă” or „Ș” is not a lower / upper letter there.
+ */
+export function checkPasswordStrength(password: string): PasswordRule[] {
+  return [
+    {
+      id: 'length',
+      label: `Cel puțin ${PASSWORD_MIN_LENGTH} caractere`,
+      met: password.length >= PASSWORD_MIN_LENGTH,
+    },
+    { id: 'lower', label: 'O literă mică', met: /[a-z]/.test(password) },
+    { id: 'upper', label: 'O literă mare', met: /[A-Z]/.test(password) },
+    { id: 'digit', label: 'O cifră', met: /[0-9]/.test(password) },
+  ];
+}
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const INVALID_EMAIL = 'Introdu un email valid, de forma nume@exemplu.ro.';
@@ -40,8 +68,13 @@ export function validateCredentials(
 
   if (!input.password) {
     errors.password = 'Parola este obligatorie.';
-  } else if (mode === 'register' && input.password.length < PASSWORD_MIN_LENGTH) {
-    errors.password = `Parola trebuie să aibă cel puțin ${PASSWORD_MIN_LENGTH} caractere.`;
+  } else if (mode === 'register') {
+    // Old accounts keep logging in with their old passwords: the rules apply only to new ones.
+    const missing = checkPasswordStrength(input.password).filter((rule) => !rule.met);
+    if (missing.length > 0) {
+      const list = missing.map((rule) => rule.label.charAt(0).toLowerCase() + rule.label.slice(1));
+      errors.password = `Parola trebuie să aibă: ${list.join(', ')}.`;
+    }
   }
 
   if (mode === 'register') {
@@ -84,7 +117,7 @@ export function describeAuthError(error: AuthErrorLike): AuthErrorMessage {
     case 'weak_password':
       return {
         field: 'password',
-        message: 'Parola nu este destul de sigură. Alege una mai lungă, cu litere și cifre.',
+        message: `Parola nu este destul de sigură: folosește cel puțin ${PASSWORD_MIN_LENGTH} caractere, cu o literă mică, o literă mare și o cifră.`,
       };
     case 'email_not_confirmed':
       return { field: 'form', message: 'Confirmă-ți adresa de email, apoi încearcă din nou.' };
