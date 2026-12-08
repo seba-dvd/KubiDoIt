@@ -34,3 +34,21 @@
 **Decizii:** notificarea la dispozitiv nou se construiește de noi (Supabase nu o are); implementarea propusă în #103 e de validat înainte de cod.
 **Următorul pas:** măsurarea O4 pe 03.12, timpii în `docs/testare/`, PR cu `Closes #28`.
 **Conversație:** —
+
+## 2026-12-08 — Statistici web: verificare, „De la început” anulat, kitul local recuperat
+
+**Obiectiv:** să verific codul paginii Statistici de pe web și să adaug o statistică „all time” a utilizatorului.
+**Făcut:**
+
+- Verificarea `web/src/pages/StatsPage.tsx` + `shared/src/stats.ts` / `periods.ts` → pagina e corectă, cu o excepție: `getCompletedTodayCount` / `getCompletedThisWeekCount` numără pe zi UTC, restul paginii pe ziua din România.
+- Plan aprobat și implementat pe `feature/stats-all-time`: numărătorile pe ora României (`getPeriodDays` + `romanianDay`), `getAllTimeStats(tasks, now)` → `{ total, completed, canceled, rate, since }`, `formatRomanianDate`, secțiunea „De la început” (3 carduri: create / finalizate / rată + „Din <data primei activități>”) → lint, typecheck, 107/107 teste trec.
+- `git pull` pe `main` (v1.7.0 + PR #106) a șters de pe disc kitul Claude Code local; recuperat din `f145ca6`, `.claude/settings.json` adăugat în `.git/info/exclude`.
+
+**A picat / abandonat:**
+
+- Toată implementarea de statistici — anulată la cererea mea (`git restore`, ramura ștearsă, fără commit). Bug-ul de fus orar rămâne pe `main`.
+- Fast-forward-ul `feature/david-backend` → `main` a șters din nou kitul; recuperat la fel (capcana e în `CLAUDE.md`).
+
+**Decizii:** kitul rămâne doar local, prin `.git/info/exclude`, nu prin `.gitignore` (eu).
+**Următorul pas:** măsurarea O4 (web ↔ mobil, ≤ 5 s) și completarea `docs/testare/masurare-o4.md`.
+**Conversație:** —

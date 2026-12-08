@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-KubiDoIt is a to-do app built for the SOPM course at Universitatea Transilvania din Brașov. The monorepo scaffold exists (`shared/`, `web/`, `mobile/`, `supabase/`, `docs/`, `.github/`) and both apps sign in with Supabase and load the user's tasks from it (with a `.env`; without one they fall back to mock data in demo mode). Realtime sync (R5) is wired on `feature/david-backend`, not yet on `main`; R8 (groups) is not started. `main` is protected: changes land through PRs with a green `verify` CI check (reviews are on request: authors merge their own PRs and add David, the PM, as reviewer only when they want one) and merge commits only (no squash/rebase, so version tags stay in history). The task division per milestone and person is in `docs/plan-proiect.md` (deadlines still "de stabilit"); the charter lives in `docs/project-charter/`.
+KubiDoIt is a to-do app built for the SOPM course at Universitatea Transilvania din Brașov. The monorepo scaffold exists (`shared/`, `web/`, `mobile/`, `supabase/`, `docs/`, `.github/`) and both apps sign in with Supabase and load the user's tasks from it (with a `.env`; without one they fall back to mock data in demo mode). Realtime sync (R5) is on `main` since v1.7.0; R8 (groups) is not started. `main` is protected: changes land through PRs with a green `verify` CI check (reviews are on request: authors merge their own PRs and add David, the PM, as reviewer only when they want one) and merge commits only (no squash/rebase, so version tags stay in history). The task division per milestone and person is in `docs/plan-proiect.md` (deadlines still "de stabilit"); the charter lives in `docs/project-charter/`.
 
 ### Version pins (keep them in sync)
 
@@ -71,15 +71,18 @@ Node **22.12+** is required (24 LTS recommended).
 - După un `git pull` care aduce dependențe noi (ex. `@react-native-community/datetimepicker` pe mobil), rulează `npm install`, altfel typecheck-ul pe mobil pică. Dacă `npm install` modifică doar `"devOptional"` → `"dev"` în `package-lock.json`, e zgomot: `git checkout package-lock.json`.
 - Supabase Auth (Free): SMTP-ul implicit trimite mailuri doar membrilor echipei proiectului, iar _leaked password protection_ e doar pe Pro. Notificare la logarea de pe un dispozitiv nou nu există în Supabase (vezi #103).
 - Abonarea Realtime nu recuperează modificările pierdute cât timp conexiunea a căzut: apar abia după o reîncărcare sau după pull-to-refresh.
+- Kitul Claude Code (`.claude/agents/architect|security-reviewer|test-runner.md`, `.claude/hooks/`, `.claude/settings.json`, `.claude/skills/livrare/`) e **doar local** din PR #106 și e ignorat prin `.git/info/exclude`, nu prin `.gitignore`. Orice `git pull` / merge / fast-forward care trece peste #106 pe o ramură care încă le avea le **șterge de pe disc**. Recuperare: `git restore --source=f145ca6 -- <cele 7 căi>`.
+- Statisticile „Finalizate azi / săptămâna” (`getCompletedTodayCount` / `getCompletedThisWeekCount` din `shared/src/stats.ts`) numără pe zi **UTC**, iar restul paginii Statistici pe ziua din România: o activitate finalizată luni la 01:30 intră la săptămâna trecută. Nereparat (vezi `docs/jurnal.md`, 2026-12-08).
 
 ## Unde am rămas
 
-Actualizat 2026-12-02. Ultima versiune: v1.6.0 (19.11.2026).
+Actualizat 2026-12-08. Ultima versiune: v1.7.0 (03.12.2026): autentificare + date din Supabase pe web și mobil, Realtime (#97), statistici web azi / săptămâna.
 
-- Ambele aplicații se loghează în Supabase și încarcă activitățile din baza de date (`main`, PR #96 pentru mobil). Local, `web/.env` și `mobile/.env` sunt completate cu URL-ul proiectului `lhhubxcgsjnxcmzgthtv` și cheia publică.
-- #28 (Realtime, termen 03.12): `subscribeToTasks()` e legat în `web/src/state/TasksProvider.tsx` și `mobile/state/TasksProvider.tsx`, commit `820093a` pe `feature/david-backend`, împins pe GitHub. PR-ul nu e deschis încă.
-- Securitate: issue-urile #98–#103 (SMTP propriu, confirmare email, parole mai puternice, resetare parolă, notificări de securitate, mail la dispozitiv nou), eticheta `securitate`, sub-issue-uri ale #5, fără termen și fără milestone.
-- **Următorul pas:** pe 03.12, măsurarea O4 cu Andrei și Tudor (web ↔ mobil, câte 3–5 încercări pentru adăugare, status și ștergere; țintă ≤ 5 s), timpii în `docs/testare/`, apoi PR din `feature/david-backend` cu `Closes #28`.
+- `main` și `feature/david-backend` sunt la `671d2e1` (PR #106). Local, `web/.env` și `mobile/.env` sunt completate (proiectul `lhhubxcgsjnxcmzgthtv`).
+- O4: fișa `docs/testare/masurare-o4.md` există, dar tabelul de timpi e gol: măsurătorile web ↔ mobil (țintă ≤ 5 s) nu sunt făcute. Închiderea #28 e de confirmat.
+- Statistica „De la început” (all time) pe web: planificată și implementată pe 08.12, apoi anulată la cererea mea (fără commit). Planul aprobat e în `docs/jurnal.md`, 2026-12-08.
+- Securitate: issue-urile #98–#103 (eticheta `securitate`, sub-issue-uri ale #5), fără termen.
+- **Următorul pas:** măsurarea O4 cu Andrei și Tudor, timpii în `docs/testare/masurare-o4.md`.
 - Pe 17.12 (L3): #51 (documentația backend), #52 (scenariul demonstrației); opțional #40/#41 (grupuri R8).
 
 Istoricul sesiunilor: `docs/jurnal.md`.
