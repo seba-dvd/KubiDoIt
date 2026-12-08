@@ -20,6 +20,18 @@ export function fakeClient(result: { data: unknown; error: unknown }) {
       calls.push(['from', [table]]);
       return builder;
     },
+    // client.auth.<method>(...) is recorded as `auth.<method>` and resolves with `result`.
+    auth: new Proxy(
+      {},
+      {
+        get(_target, prop) {
+          return (...args: unknown[]) => {
+            calls.push([`auth.${String(prop)}`, args]);
+            return Promise.resolve(result);
+          };
+        },
+      },
+    ),
   };
   return { client: client as unknown as KubiClient, calls };
 }
