@@ -22,6 +22,8 @@ export async function createTask(client: KubiClient, input: NewTaskInput): Promi
       // Only when chosen; otherwise the database default (no category) applies.
       ...(input.category_id ? { category_id: input.category_id } : {}),
       ...(input.is_critical ? { is_critical: true } : {}),
+      // R8: a group task, visible to every member; RLS checks the user is in the group.
+      ...(input.group_id ? { group_id: input.group_id } : {}),
     })
     .select()
     .single();
