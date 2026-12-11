@@ -1,16 +1,21 @@
 import {
+  confirmationSentMessage,
   describeAuthError,
+  resendConfirmationEmail,
+  signUpWithEmail,
   validateCredentials,
   type AuthMode,
   type CredentialsErrors,
   type CredentialsInput,
 } from '@kubidoit/shared';
+import * as Linking from 'expo-linking';
 import { Redirect, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { Button, HelperText, Surface, Text, TextInput, useTheme } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { PasswordRules } from '@/components/PasswordRules';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/state/auth-context';
 
@@ -45,7 +50,7 @@ type FormErrors = CredentialsErrors & { form?: string };
 export default function LoginScreen() {
   const theme = useTheme();
   const router = useRouter();
-  const { session, loading, isDemo } = useAuth();
+  const { session, loading, isDemo, linkError, clearLinkError } = useAuth();
 
   const [mode, setMode] = useState<AuthMode>('login');
   const [email, setEmail] = useState('');
@@ -56,6 +61,9 @@ export default function LoginScreen() {
   const [errors, setErrors] = useState<FormErrors>({});
   const [notice, setNotice] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  /** The address waiting for its confirmation email (#99): shows „Retrimite emailul”. */
+  const [pendingEmail, setPendingEmail] = useState('');
+  const [resending, setResending] = useState(false);
 
   const emailRef = useRef<Focusable | null>(null);
   const passwordRef = useRef<Focusable | null>(null);
@@ -71,6 +79,8 @@ export default function LoginScreen() {
     setConfirmPassword('');
     setErrors({});
     setNotice('');
+    setPendingEmail('');
+    clearLinkError();
   }
 
   function focusField(field: keyof CredentialsInput) {
@@ -91,22 +101,47 @@ export default function LoginScreen() {
 
     setErrors({});
     setNotice('');
+    setPendingEmail('');
+    clearLinkError();
     setSubmitting(true);
-    const { data, error } =
-      mode === 'login'
-        ? await supabase.auth.signInWithPassword(result.value)
-        : await supabase.auth.signUp(result.value);
-    setSubmitting(false);
-
-    if (error) {
-      const { field, message } = describeAuthError(error);
+    try {
+      if (mode === 'login') {
+        const { error } = await supabase.auth.signInWithPassword(result.value);
+        if (error) throw error;
+      } else {
+        // The link from the confirmation email opens the app (AuthProvider signs the user in).
+        const { needsConfirmation } = await signUpWithEmail(
+          supabase,
+          result.value,
+          Linking.createURL('/'),
+        );
+        if (needsConfirmation) {
+          setNotice(confirmationSentMessage(result.value.email));
+          setPendingEmail(result.value.email);
+        }
+      }
+    } catch (error) {
+      const authError = error as { code?: string; message: string };
+      const { field, message } = describeAuthError(authError);
       setErrors({ [field]: message });
       if (field !== 'form') focusField(field);
-      return;
+      if (authError.code === 'email_not_confirmed') setPendingEmail(result.value.email);
+    } finally {
+      setSubmitting(false);
     }
+  }
 
-    if (!data.session) {
-      setNotice('Contul a fost creat. Deschide linkul din emailul primit, apoi autentifică-te.');
+  async function handleResend() {
+    if (!supabase || !pendingEmail || resending) return;
+    setResending(true);
+    setErrors({});
+    try {
+      await resendConfirmationEmail(supabase, pendingEmail, Linking.createURL('/'));
+      setNotice(`Am retrimis emailul de confirmare la ${pendingEmail}.`);
+    } catch (error) {
+      setErrors({ form: describeAuthError(error as { message: string }).message });
+    } finally {
+      setResending(false);
     }
   }
 
@@ -204,6 +239,18 @@ export default function LoginScreen() {
                   {errors.password}
                 </HelperText>
               )}
+              {mode === 'register' && <PasswordRules password={password} />}
+              {mode === 'login' && (
+                <Button
+                  mode="text"
+                  compact
+                  disabled={isDemo || submitting}
+                  onPress={() => router.push('/am-uitat-parola')}
+                  style={styles.forgotButton}
+                >
+                  Am uitat parola
+                </Button>
+              )}
             </View>
 
             {mode === 'register' && (
@@ -242,9 +289,10 @@ export default function LoginScreen() {
               </View>
             )}
 
-            {errors.form && (
+            {/* An expired or used email link (AuthProvider) shows here until the next action. */}
+            {(errors.form ?? linkError) && (
               <HelperText type="error" visible>
-                {errors.form}
+                {errors.form ?? linkError}
               </HelperText>
             )}
 
@@ -252,6 +300,19 @@ export default function LoginScreen() {
               <HelperText type="info" visible style={{ color: theme.colors.primary }}>
                 {notice}
               </HelperText>
+            )}
+
+            {pendingEmail !== '' && (
+              <Button
+                mode="outlined"
+                onPress={() => {
+                  void handleResend();
+                }}
+                loading={resending}
+                disabled={resending}
+              >
+                Retrimite emailul
+              </Button>
             )}
 
             <Button
@@ -313,6 +374,9 @@ const styles = StyleSheet.create({
   },
   form: {
     gap: 12,
+  },
+  forgotButton: {
+    alignSelf: 'flex-end',
   },
   submitButton: {
     marginTop: 6,

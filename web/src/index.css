@@ -234,6 +234,18 @@ a {
   padding-block: 0.7rem;
 }
 
+/* A link that looks like a button, e.g. „Schimbă parola” on the account page. */
+a.btn {
+  display: inline-block;
+  box-sizing: border-box;
+  text-align: center;
+  text-decoration: none;
+}
+
+a.btn--block {
+  display: block;
+}
+
 /* A button that looks like a link, e.g. „Înregistrare” on the login page. */
 .link-button {
   padding: 0;
@@ -370,6 +382,50 @@ a {
 
 .auth__notice {
   margin: 0;
+}
+
+.auth__forgot {
+  align-self: flex-end;
+  margin-top: -0.5rem;
+  color: var(--primary);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+
+/* New-password requirements (#100), ticked while the user types. */
+.password-rules {
+  display: grid;
+  gap: 0.2rem;
+  margin: -0.5rem 0 0;
+  padding: 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  list-style: none;
+}
+
+.password-rules__mark {
+  display: inline-block;
+  width: 1.25em;
+}
+
+.password-rules__item--met {
+  color: var(--text);
+}
+
+.password-rules__item--met .password-rules__mark {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+/* Text only for screen readers. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .auth__switch {

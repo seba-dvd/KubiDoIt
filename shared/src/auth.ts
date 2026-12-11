@@ -57,6 +57,14 @@ function missingRulesMessage(password: string): string | null {
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const INVALID_EMAIL = 'Introdu un email valid, de forma nume@exemplu.ro.';
 
+/** The error for an email field (e.g. „Am uitat parola”), or `null` when it looks valid. */
+export function validateEmail(email: string): string | null {
+  const trimmed = email.trim();
+  if (!trimmed) return 'Emailul este obligatoriu.';
+  if (!EMAIL_PATTERN.test(trimmed)) return INVALID_EMAIL;
+  return null;
+}
+
 /**
  * Validates the login / register form before it reaches Supabase.
  * On success the email is trimmed; the password is kept exactly as typed.
@@ -68,11 +76,8 @@ export function validateCredentials(
   const errors: CredentialsErrors = {};
 
   const email = input.email.trim();
-  if (!email) {
-    errors.email = 'Emailul este obligatoriu.';
-  } else if (!EMAIL_PATTERN.test(email)) {
-    errors.email = INVALID_EMAIL;
-  }
+  const emailError = validateEmail(email);
+  if (emailError) errors.email = emailError;
 
   if (!input.password) {
     errors.password = 'Parola este obligatorie.';
@@ -127,6 +132,73 @@ export function validateNewPassword(
 
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   return { ok: true, password };
+}
+
+/** Shown after sign-up when the account must be confirmed by email first (#99). */
+export function confirmationSentMessage(email: string): string {
+  return `Ți-am trimis un email de confirmare la ${email}. Deschide linkul din el ca să-ți activezi contul.`;
+}
+
+/** What an auth link from an email (confirm account, reset password) carries back to the app. */
+export type AuthRedirect =
+  | { kind: 'session'; accessToken: string; refreshToken: string; type: string | null }
+  | { kind: 'code'; code: string }
+  | { kind: 'error'; code: string | null; message: string };
+
+const EXPIRED_LINK = 'Linkul nu mai este valid (a expirat sau a fost deja folosit). Cere unul nou.';
+
+function decodeParam(text: string): string {
+  return decodeURIComponent(text.replace(/\+/g, ' '));
+}
+
+/**
+ * Reads the tokens, the PKCE code or the error that Supabase Auth puts in the URL of an email
+ * link: `…#access_token=…&refresh_token=…&type=recovery`, `…?code=…` or `…#error=…`.
+ * Returns `null` for an ordinary link. The web client does this itself (`detectSessionInUrl`);
+ * the mobile app calls it on the deep link `kubidoit://…`.
+ */
+export function parseAuthRedirect(url: string): AuthRedirect | null {
+  const params = new Map<string, string>();
+  const hashAt = url.indexOf('#');
+  const beforeHash = hashAt >= 0 ? url.slice(0, hashAt) : url;
+  const queryAt = beforeHash.indexOf('?');
+  const parts = [
+    queryAt >= 0 ? beforeHash.slice(queryAt + 1) : '',
+    hashAt >= 0 ? url.slice(hashAt + 1) : '',
+  ];
+  // Not URLSearchParams: React Native's version is incomplete.
+  for (const part of parts) {
+    for (const pair of part.split('&')) {
+      const at = pair.indexOf('=');
+      if (at <= 0) continue;
+      try {
+        params.set(decodeParam(pair.slice(0, at)), decodeParam(pair.slice(at + 1)));
+      } catch {
+        // A malformed %-escape: skip that pair.
+      }
+    }
+  }
+
+  const error = params.get('error') ?? params.get('error_code');
+  if (error) {
+    const code = params.get('error_code') ?? null;
+    const expired = code === 'otp_expired' || code === 'flow_state_expired';
+    return {
+      kind: 'error',
+      code,
+      message: expired ? EXPIRED_LINK : 'Linkul nu a putut fi folosit. Încearcă din nou.',
+    };
+  }
+
+  const accessToken = params.get('access_token');
+  const refreshToken = params.get('refresh_token');
+  if (accessToken && refreshToken) {
+    return { kind: 'session', accessToken, refreshToken, type: params.get('type') ?? null };
+  }
+
+  const code = params.get('code');
+  if (code) return { kind: 'code', code };
+  return null;
 }
 
 /** The parts of a Supabase `AuthError` used here. */
