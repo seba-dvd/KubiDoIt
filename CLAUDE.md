@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-KubiDoIt is a to-do app built for the SOPM course at Universitatea Transilvania din Brașov. The monorepo scaffold exists (`shared/`, `web/`, `mobile/`, `supabase/`, `docs/`, `.github/`) and both apps sign in with Supabase and load the user's tasks from it (with a `.env`; without one they fall back to mock data in demo mode). Realtime sync (R5) is on `main` since v1.7.0; R8 (groups) is not started. `main` is protected: changes land through PRs with a green `verify` CI check (reviews are on request: authors merge their own PRs and add David, the PM, as reviewer only when they want one) and merge commits only (no squash/rebase, so version tags stay in history). The task division per milestone and person is in `docs/plan-proiect.md` (deadlines still "de stabilit"); the charter lives in `docs/project-charter/`.
+KubiDoIt is a to-do app built for the SOPM course at Universitatea Transilvania din Brașov. The monorepo scaffold exists (`shared/`, `web/`, `mobile/`, `supabase/`, `docs/`, `.github/`) and both apps sign in with Supabase and load the user's tasks from it (with a `.env`; without one they fall back to mock data in demo mode). Realtime sync (R5) is on `main` since v1.7.0. R8 (groups): the backend (migration `20261209120000_groups`, applied in production) and the shared API (`shared/src/api/groups.ts`) are on `main` since PR #111; the web and mobile screens are not started. `main` is protected: changes land through PRs with a green `verify` CI check (reviews are on request: authors merge their own PRs and add David, the PM, as reviewer only when they want one) and merge commits only (no squash/rebase, so version tags stay in history). The task division per milestone and person is in `docs/plan-proiect.md` (deadlines still "de stabilit"); the charter lives in `docs/project-charter/`.
 
 ### Version pins (keep them in sync)
 
@@ -64,7 +64,7 @@ Node **22.12+** is required (24 LTS recommended).
 - Versiunea React nu mai e aceeași: `web/` are 19.2.3, iar `mobile/` are 19.3.0, deci `package-lock.json` instalează două copii de React. Aliniază-le înainte de orice cod comun cu hook-uri.
 - `package.json` din rădăcină are o dependență `"expo": "^58"` care ține de `mobile/`, nu de rădăcină.
 - `deploy-web.yml` publică pe Vercel la orice push pe `main`, fără să aștepte jobul `verify`.
-- Testul RLS (`supabase/tests/rls_tasks.sql`) se rulează doar manual; nu e în CI.
+- Testele RLS (`supabase/tests/rls_tasks.sql` și `rls_groups.sql`) se rulează doar manual; nu sunt în CI.
 - Supabase Realtime nu aplică RLS evenimentelor DELETE: toți abonații primesc ID-urile șterse.
 - Pe laptopul lui David, `npm test` pornit din terminalul VS Code (cale cu `c:\` mic) pică la toate suitele cu `Cannot read properties of undefined (reading 'config')`: Vite încarcă Vitest de două ori. Rulează din `C:\GitHub\KubiDoIt` (cu `C` mare), de ex. din PowerShell: `Set-Location C:\GitHub\KubiDoIt; npx vitest run`. Nu e o problemă de cod; CI-ul e verde.
 - Local rulează Node 26, iar `.nvmrc` cere 24; testele trec și pe 26.
@@ -77,13 +77,14 @@ Node **22.12+** is required (24 LTS recommended).
 
 ## Unde am rămas
 
-Actualizat 2026-12-08. Ultima versiune: v1.7.0 (03.12.2026): autentificare + date din Supabase pe web și mobil, Realtime (#97), statistici web azi / săptămâna.
+Actualizat 2026-12-11. Ultima versiune: v1.7.0 (03.12.2026): autentificare + date din Supabase pe web și mobil, Realtime (#97), statistici web azi / săptămâna.
 
-- `main` și `feature/david-backend` sunt la `671d2e1` (PR #106). Local, `web/.env` și `mobile/.env` sunt completate (proiectul `lhhubxcgsjnxcmzgthtv`).
+- `main` e la `31f0438` (PR #111, grupuri R8). Local, `web/.env` și `mobile/.env` sunt completate (proiectul `lhhubxcgsjnxcmzgthtv`), iar Supabase CLI e legat de proiect (`supabase/.temp/`).
+- R8 (grupuri): #40 și #41 închise. Migrația e aplicată în producție, ambele teste RLS trec acolo; raportul e în comentariul de pe #111. Netestat: fluxul cu două conturi reale și Realtime pe activitățile de grup. Lipsesc ecranele web (Tudor) și mobil (Andrei). Versiunea nu e încă ridicată (`feat` → v1.8.0).
 - O4: fișa `docs/testare/masurare-o4.md` există, dar tabelul de timpi e gol: măsurătorile web ↔ mobil (țintă ≤ 5 s) nu sunt făcute. Închiderea #28 e de confirmat.
 - Statistica „De la început” (all time) pe web: planificată și implementată pe 08.12, apoi anulată la cererea mea (fără commit). Planul aprobat e în `docs/jurnal.md`, 2026-12-08.
 - Securitate: issue-urile #98–#103 (eticheta `securitate`, sub-issue-uri ale #5), fără termen.
 - **Următorul pas:** măsurarea O4 cu Andrei și Tudor, timpii în `docs/testare/masurare-o4.md`.
-- Pe 17.12 (L3): #51 (documentația backend), #52 (scenariul demonstrației); opțional #40/#41 (grupuri R8).
+- Pe 17.12 (L3): #51 (documentația backend, inclusiv grupurile), #52 (scenariul demonstrației).
 
 Istoricul sesiunilor: `docs/jurnal.md`.
