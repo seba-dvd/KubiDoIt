@@ -8,6 +8,7 @@ import {
   parseAuthRedirect,
   PASSWORD_RESET_SENT,
   validateCredentials,
+  validateEmail,
   validateNewPassword,
 } from './auth';
 
@@ -243,5 +244,16 @@ describe('parseAuthRedirect', () => {
     expect(parseAuthRedirect('kubidoit://#access_token=AT')).toBeNull();
     expect(parseAuthRedirect('kubidoit://#x=1?code=abc')).toBeNull();
     expect(parseAuthRedirect('kubidoit://?code=%E0%A4%A')).toBeNull();
+  });
+});
+
+describe('validateEmail', () => {
+  it('accepts a trimmed valid address', () => {
+    expect(validateEmail('  ana@exemplu.ro ')).toBeNull();
+  });
+
+  it('requires an address of the form nume@exemplu.ro', () => {
+    expect(validateEmail(' ')).toBe('Emailul este obligatoriu.');
+    expect(validateEmail('ana@exemplu')).toMatch(/email valid/);
   });
 });

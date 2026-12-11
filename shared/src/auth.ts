@@ -57,6 +57,14 @@ function missingRulesMessage(password: string): string | null {
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const INVALID_EMAIL = 'Introdu un email valid, de forma nume@exemplu.ro.';
 
+/** The error for an email field (e.g. „Am uitat parola”), or `null` when it looks valid. */
+export function validateEmail(email: string): string | null {
+  const trimmed = email.trim();
+  if (!trimmed) return 'Emailul este obligatoriu.';
+  if (!EMAIL_PATTERN.test(trimmed)) return INVALID_EMAIL;
+  return null;
+}
+
 /**
  * Validates the login / register form before it reaches Supabase.
  * On success the email is trimmed; the password is kept exactly as typed.
@@ -68,11 +76,8 @@ export function validateCredentials(
   const errors: CredentialsErrors = {};
 
   const email = input.email.trim();
-  if (!email) {
-    errors.email = 'Emailul este obligatoriu.';
-  } else if (!EMAIL_PATTERN.test(email)) {
-    errors.email = INVALID_EMAIL;
-  }
+  const emailError = validateEmail(email);
+  if (emailError) errors.email = emailError;
 
   if (!input.password) {
     errors.password = 'Parola este obligatorie.';
