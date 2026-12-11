@@ -10,7 +10,7 @@
 --   select vault.create_secret('<secret aleatoriu>', 'notify_new_device_secret');
 -- Fără ele, dispozitivele se înregistrează în continuare, dar nu pleacă niciun mail.
 
-create extension if not exists pg_net;
+create extension if not exists pg_net with schema extensions;
 
 -- ---------------------------------------------------------------------------
 -- Dispozitivele cunoscute
