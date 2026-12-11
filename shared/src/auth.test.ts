@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import {
   checkPasswordStrength,
+  confirmationSentMessage,
   describeAuthError,
   PASSWORD_MIN_LENGTH,
+  parseAuthRedirect,
   PASSWORD_RESET_SENT,
   validateCredentials,
   validateNewPassword,
@@ -185,5 +187,61 @@ describe('validateNewPassword', () => {
 describe('PASSWORD_RESET_SENT', () => {
   it('does not say whether the address has an account', () => {
     expect(PASSWORD_RESET_SENT).toMatch(/^Dacă adresa are cont/);
+  });
+});
+
+describe('confirmationSentMessage', () => {
+  it('names the address the email went to', () => {
+    expect(confirmationSentMessage('ana@exemplu.ro')).toContain('ana@exemplu.ro');
+  });
+});
+
+describe('parseAuthRedirect', () => {
+  it('reads the session from the fragment of a reset link', () => {
+    expect(
+      parseAuthRedirect(
+        'kubidoit://parola-noua#access_token=AT&expires_in=3600&refresh_token=RT&token_type=bearer&type=recovery',
+      ),
+    ).toEqual({ kind: 'session', accessToken: 'AT', refreshToken: 'RT', type: 'recovery' });
+  });
+
+  it('reads the session of a confirmation link (type signup)', () => {
+    expect(parseAuthRedirect('kubidoit://#access_token=AT&refresh_token=RT&type=signup')).toEqual({
+      kind: 'session',
+      accessToken: 'AT',
+      refreshToken: 'RT',
+      type: 'signup',
+    });
+  });
+
+  it('reads a PKCE code from the query', () => {
+    expect(parseAuthRedirect('https://kubidoit.example/parola-noua?code=abc')).toEqual({
+      kind: 'code',
+      code: 'abc',
+    });
+  });
+
+  it('turns an expired link into a Romanian message', () => {
+    const result = parseAuthRedirect(
+      'kubidoit://parola-noua#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid',
+    );
+    expect(result).toMatchObject({ kind: 'error', code: 'otp_expired' });
+    expect(result?.kind === 'error' && result.message).toMatch(/nu mai este valid/);
+  });
+
+  it('gives a general message for other errors', () => {
+    expect(parseAuthRedirect('kubidoit://?error=server_error')).toMatchObject({
+      kind: 'error',
+      code: null,
+      message: 'Linkul nu a putut fi folosit. Încearcă din nou.',
+    });
+  });
+
+  it('ignores ordinary links', () => {
+    expect(parseAuthRedirect('kubidoit://')).toBeNull();
+    expect(parseAuthRedirect('https://kubidoit.example/tasks?status=done')).toBeNull();
+    expect(parseAuthRedirect('kubidoit://#access_token=AT')).toBeNull();
+    expect(parseAuthRedirect('kubidoit://#x=1?code=abc')).toBeNull();
+    expect(parseAuthRedirect('kubidoit://?code=%E0%A4%A')).toBeNull();
   });
 });
