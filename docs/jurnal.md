@@ -52,3 +52,22 @@
 **Decizii:** kitul rămâne doar local, prin `.git/info/exclude`, nu prin `.gitignore` (eu).
 **Următorul pas:** măsurarea O4 (web ↔ mobil, ≤ 5 s) și completarea `docs/testare/masurare-o4.md`.
 **Conversație:** —
+
+## 2026-12-11 — Grupuri R8: backend în producție, #40 și #41 închise
+
+**Obiectiv:** să termin backend-ul și API-ul comun pentru grupuri (#40, #41).
+**Făcut:**
+
+- Pe `feature/grupuri-r8`: migrația `20261209120000_groups.sql` + testul `supabase/tests/rls_groups.sql` (`586a8b5`), API-ul și validarea din `shared/` (`fdafe5d`) → lint, typecheck și 137/137 teste trec.
+- Rulare de probă în producție: migrația + testul RLS într-o tranzacție cu rollback → trece, nimic schimbat.
+- `npx supabase db push --remote` → migrația aplicată; `rls_groups.sql` și `rls_tasks.sql` trec pe producție.
+- PR #111 (`Closes #40`, `Closes #41`), `verify` verde → merge `31f0438`; raportul verificării e comentariu pe #111.
+- Supabase Advisors: doar avertismente așteptate (funcțiile `security definer` apelabile de utilizatorii autentificați, _leaked password protection_ doar pe Pro).
+
+**A picat / abandonat:**
+
+- Prima rulare cu `--yes` pe producție a fost blocată de verificarea de permisiuni din Claude Code; a mers după aprobarea mea explicită.
+
+**Decizii:** R8 intră în proiect; PR-ul a mers din `feature/grupuri-r8`, nu din `feature/david-backend` (eu).
+**Următorul pas:** ecranele de grup pe web și mobil (Tudor, Andrei), apoi testul cu două conturi reale; versiunea v1.8.0.
+**Conversație:** —
