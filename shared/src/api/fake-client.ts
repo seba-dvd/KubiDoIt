@@ -20,6 +20,10 @@ export function fakeClient(result: { data: unknown; error: unknown }) {
       calls.push(['from', [table]]);
       return builder;
     },
+    rpc: (fn: string, args: unknown) => {
+      calls.push(['rpc', [fn, args]]);
+      return builder;
+    },
     // client.auth.<method>(...) is recorded as `auth.<method>` and resolves with `result`.
     auth: new Proxy(
       {},

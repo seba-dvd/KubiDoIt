@@ -168,15 +168,21 @@ Verificate la 19.11.2026 (#38), după _Rerun linter_ în Dashboard → Advisors.
 | ------------------------------------------- | --------------------------------------------------------------------------- |
 | `20261014120000_init_schema.sql`            | tabelele `categories` și `tasks`, trigger-ul, drepturile, RLS, Realtime     |
 | `20261119120000_revoke_rls_auto_enable.sql` | scoate dreptul de execuție pe `public.rls_auto_enable()` (Security Advisor) |
+| `20261209120000_groups.sql`                 | grupuri (R8): `profiles`, `groups`, `group_members`, `tasks.group_id`, RLS  |
 
 ## Extensia pentru grupuri (R8, migrația 2)
 
-Planificată pentru M5, dacă R8 rămâne în scope:
+Migrația `20261209120000_groups.sql` (#40), cu API-ul din `shared/src/api/groups.ts` (#41). **Încă neaplicată în proiectul cloud.**
 
-- `profiles` (`id` = `auth.users.id`, `display_name`, `email`), completat de un trigger la crearea contului;
-- `groups` (`id`, `name`, `owner_id`, `invite_code` unic);
-- `group_members` (`group_id`, `user_id`, `role`: `owner` / `member`; cheie primară compusă);
-- `tasks.group_id` (opțional): activitate personală sau de grup;
-- funcția `is_group_member(group_id)` cu `security definer`, folosită în politici (evită recursivitatea RLS pe `group_members`);
-- funcția RPC `join_group(invite_code)`, prin care un utilizator intră în grup cu codul de invitație;
-- politicile pentru `tasks` se extind: o activitate e vizibilă dacă e proprie **sau** dacă `group_id` aparține unui grup din care utilizatorul face parte.
+- `profiles` (`id` = `auth.users.id`, `display_name`, `email`): creat de trigger-ul `on_auth_user_created` la înregistrare (nume implicit: partea din email dinaintea `@`); conturile existente sunt completate de migrație. Fiecare își vede profilul și pe ale colegilor de grup, și își poate schimba doar `display_name`.
+- `groups` (`id`, `name`, `owner_id`, `invite_code`: 10 caractere hexazecimale aleatorii, unic). Grupul îl văd membrii; doar proprietarul îl redenumește sau îl șterge.
+- `group_members` (`group_id`, `user_id` → `profiles`, `role`: `owner` / `member`; cheie primară compusă). Un membru poate ieși singur; proprietarul poate scoate pe oricine în afară de el (ca să plece, șterge grupul).
+- Grupurile și membrii **nu** se scriu direct (fără drept de `INSERT`): doar prin RPC-urile `create_group(p_name)` și `join_group(p_invite_code)` (cod greșit → `invalid_invite_code`, `P0002`).
+- `tasks.group_id` (opțional, `on delete set null`): la ștergerea grupului, activitățile rămân autorilor, ca personale.
+- Funcțiile `is_group_member`, `is_group_owner`, `shares_group_with` sunt `security definer` (evită recursivitatea RLS pe `group_members`).
+- Politicile pe `tasks` sunt înlocuite: o activitate e vizibilă, modificabilă și ștearsă de autor **și** de membrii grupului ei. Pe activitățile de grup se pot pune doar categoriile predefinite (o categorie personală nu e vizibilă celorlalți). Trigger-ul `tasks_guard_group` păstrează autorul (`user_id`) și lasă doar autorul să mute activitatea între personal și grupuri.
+- Realtime: membrii grupului primesc modificările activităților de grup prin abonarea existentă la `tasks`. `group_members` **nu** e în publicație, pentru că Realtime nu aplică RLS la `DELETE`.
+
+Testul: [`supabase/tests/rls_groups.sql`](../supabase/tests/rls_groups.sql), cu trei utilizatori (A creează grupul, B intră cu codul, C intră și iese), rulat la fel ca `rls_tasks.sql`, după ce migrația e aplicată. Se rulează **și** `rls_tasks.sql`, pentru că politicile pe `tasks` s-au schimbat.
+
+După aplicare, `shared/src/database.types.ts` se regenerează (tipurile pentru grupuri au fost scrise de mână în același format).
