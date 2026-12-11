@@ -1,5 +1,7 @@
 import { describeAuthError } from '@kubidoit/shared';
+import { PASSWORD_RESET_PATH } from '@kubidoit/shared';
 import { useState } from 'react';
+import { Link } from 'react-router';
 
 import { AccountIcon, DatabaseIcon, InfoIcon } from '../components/icons';
 import { supabase } from '../lib/supabase';
@@ -59,6 +61,11 @@ export function AccountPage() {
           </div>
         </li>
       </ul>
+      {session && (
+        <Link to={`/${PASSWORD_RESET_PATH}`} className="btn btn--block">
+          Schimbă parola
+        </Link>
+      )}
       {session && (
         <button
           type="button"
