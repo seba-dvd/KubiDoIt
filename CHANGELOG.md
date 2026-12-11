@@ -16,6 +16,28 @@ Versiunea are forma **MAJOR.MINOR.PATCH** și se alege după tipul commit-urilor
 - Fiecare versiune are un tag Git `vX.Y.Z` și o pagină de [Release pe GitHub](https://github.com/seba-dvd/KubiDoIt/releases).
 - Pașii pentru o versiune nouă sunt în secțiunea [Cum se publică o versiune](#cum-se-publică-o-versiune).
 
+## [1.8.0] – 2026-12-11
+
+### Adăugat
+
+- Grupuri (R8), backend: migrația `20261209120000_groups` adaugă profilurile utilizatorilor, grupurile cu cod de invitație, membrii și `tasks.group_id`, funcțiile `create_group()` și `join_group()` și politicile RLS pentru activitățile de grup; testul `supabase/tests/rls_groups.sql` (#40, M5.1).
+- `shared/`: API pentru grupuri (`listGroups`, `createGroup`, `joinGroup`, `listGroupMembers`, `removeGroupMember`, `leaveGroup`, `deleteGroup`) și validarea numelui de grup și a codului de invitație, cu teste (#41, M5.2). Ecranele de grup pe web și mobil urmează.
+- Reguli de parolă mai puternice: minim 8 caractere, cu literă mică, literă mare și cifră, pe server și în `checkPasswordStrength()` din `shared/` (#100).
+- Notificări de securitate pe email la schimbarea parolei sau a adresei de email (#102).
+- `shared/`: `requestPasswordReset()` și `updatePassword()` pentru „Am uitat parola”; paginile pe web și mobil urmează (#101).
+
+### Corectat
+
+- Supabase: căile șabloanelor de email din `config.toml` se scriu relativ la folderul `supabase/`, ca verificarea „Supabase Preview” să treacă (#110).
+
+### Documentație
+
+- `CLAUDE.md` și jurnalul proiectului actualizate cu starea grupurilor (#112).
+
+### Altele
+
+- Kitul general de agenți Claude Code nu mai e în repo; în repo rămâne doar agentul Supabase al proiectului (#106).
+
 ## [1.7.0] – 2026-12-03
 
 ### Adăugat
@@ -210,6 +232,7 @@ Versiunea are forma **MAJOR.MINOR.PATCH** și se alege după tipul commit-urilor
 
    `vA.B.C` este versiunea anterioară. Pe lângă secțiunea din CHANGELOG, Release-ul primește automat lista PR-urilor incluse (cu link spre fiecare) și link-ul „Full Changelog” spre diff-ul de cod față de versiunea anterioară. Arhivele „Source code (zip / tar.gz)” le adaugă GitHub singur și nu pot fi scoase.
 
+[1.8.0]: https://github.com/seba-dvd/KubiDoIt/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/seba-dvd/KubiDoIt/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/seba-dvd/KubiDoIt/compare/v1.5.2...v1.6.0
 [1.5.2]: https://github.com/seba-dvd/KubiDoIt/compare/v1.5.1...v1.5.2
