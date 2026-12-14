@@ -278,7 +278,7 @@ Setările Auth se fac în dashboard (_Authentication_), **nu** din `config.toml`
 | SMTP propriu             | Brevo (`smtp-relay.brevo.com:587`), plan gratuit, 300 de mailuri / zi; credențialele doar în dashboard         | #98       | da (08.12)                                             |
 | Șabloanele de mail       | în română (`supabase/templates/`)                                                                              | #98       | da (08.12)                                             |
 | Confirmarea emailului    | un cont nou se poate loga doar după linkul din mail (_Providers → Email → Confirm email_)                      | #99       | da (pornită la 14.12)                                  |
-| Reguli de parolă         | minimum 8 caractere, cu litere mici, litere mari și cifre (`lower_upper_letters_digits`), verificate de server | #100      | de verificat (test direct pe API)                      |
+| Reguli de parolă         | minimum 8 caractere, cu litere mici, litere mari și cifre (`lower_upper_letters_digits`), verificate de server | #100      | da (testat direct pe API: `422 weak_password`, 14.12)  |
 | Resetarea parolei        | `resetPasswordForEmail`; același răspuns, indiferent dacă adresa are cont                                      | #101      | da (verificat pe web și mobil, 14.12)                  |
 | Redirect URLs            | `https://kubi-do-it.vercel.app/**`, `kubidoit://**`, `exp://**`                                                | #99, #101 | da (linkurile de resetare merg pe web și mobil, 14.12) |
 | Notificări de securitate | mail la schimbarea parolei și a emailului; `double_confirm_changes` pornit                                     | #102      | da (verificat cu mail real, 14.12)                     |
