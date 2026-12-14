@@ -262,6 +262,9 @@ Reguli de siguranță:
 - orice eroare din trigger devine un avertisment în log și **nu blochează logarea**;
 - adresa funcției și secretul comun stau în **Supabase Vault** (`notify_new_device_url`, `notify_new_device_secret`); cheia Brevo e secret al funcției (`BREVO_API_KEY`, `NOTIFY_WEBHOOK_SECRET`, `NOTIFY_FROM_EMAIL`). Nimic din ele nu e în repository și nu se folosește `service_role`;
 - fără secretele din Vault, dispozitivele se înregistrează, dar nu pleacă niciun mail;
+- secretul din Vault (`notify_new_device_secret`) trebuie să fie **identic** cu `NOTIFY_WEBHOOK_SECRET`; altfel funcția răspunde `401` și nu pleacă mailul. Se schimbă cu `vault.update_secret(...)`, nu cu `create_secret` (numele există deja);
+- în Brevo, blocarea IP-urilor necunoscute (_Security → Authorised IPs_) trebuie să fie oprită: funcțiile Supabase nu au IP fix, iar cu blocarea pornită Brevo refuză mailul (funcția răspunde `502`);
+- răspunsurile apelurilor se văd în `net._http_response` (`200 Sent`, `401 Unauthorized`, `502 Email failed`), iar eroarea de la Brevo în logurile funcției.
 - la migrare, dispozitivele sesiunilor active au devenit cunoscute, ca să nu plece mailuri pentru dispozitive deja folosite.
 
 Testul [`rls_known_devices.sql`](../supabase/tests/rls_known_devices.sql): prima logare fără mail, dispozitiv nou → mail, același dispozitiv → fără mail, B nu vede dispozitivele lui A, fără scriere directă, `anon` fără acces.
@@ -270,13 +273,13 @@ Testul [`rls_known_devices.sql`](../supabase/tests/rls_known_devices.sql): prima
 
 Setările Auth se fac în dashboard (_Authentication_), **nu** din `config.toml`: integrarea Supabase–GitHub are „Deploy to production” oprit, pentru că `config.toml` e scris pentru baza locală. `config.toml` le reflectă doar pentru dezvoltarea locală.
 
-| Setare                   | Valoare                                                                                                        | Issue     | Activă în producție                                  |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------- | --------- | ---------------------------------------------------- |
-| SMTP propriu             | Brevo (`smtp-relay.brevo.com:587`), plan gratuit, 300 de mailuri / zi; credențialele doar în dashboard         | #98       | da (08.12)                                           |
-| Șabloanele de mail       | în română (`supabase/templates/`)                                                                              | #98       | da (08.12)                                           |
-| Confirmarea emailului    | un cont nou se poate loga doar după linkul din mail (_Providers → Email → Confirm email_)                      | #99       | **nu**: oprită la 14.12 (`mailer_autoconfirm: true`) |
-| Reguli de parolă         | minimum 8 caractere, cu litere mici, litere mari și cifre (`lower_upper_letters_digits`), verificate de server | #100      | de verificat (test direct pe API)                    |
-| Resetarea parolei        | `resetPasswordForEmail`; același răspuns, indiferent dacă adresa are cont                                      | #101      | de verificat (flux complet)                          |
-| Redirect URLs            | `https://kubi-do-it.vercel.app/**`, `kubidoit://**`, `exp://**`                                                | #99, #101 | de verificat în dashboard                            |
-| Notificări de securitate | mail la schimbarea parolei și a emailului; `double_confirm_changes` pornit                                     | #102      | de verificat (mail real)                             |
-| Mail la dispozitiv nou   | construit în proiect (secțiunea de mai sus)                                                                    | #103      | **nu**: secretele din Vault lipsesc la 14.12         |
+| Setare                   | Valoare                                                                                                        | Issue     | Activă în producție                                    |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------ |
+| SMTP propriu             | Brevo (`smtp-relay.brevo.com:587`), plan gratuit, 300 de mailuri / zi; credențialele doar în dashboard         | #98       | da (08.12)                                             |
+| Șabloanele de mail       | în română (`supabase/templates/`)                                                                              | #98       | da (08.12)                                             |
+| Confirmarea emailului    | un cont nou se poate loga doar după linkul din mail (_Providers → Email → Confirm email_)                      | #99       | da (pornită la 14.12)                                  |
+| Reguli de parolă         | minimum 8 caractere, cu litere mici, litere mari și cifre (`lower_upper_letters_digits`), verificate de server | #100      | de verificat (test direct pe API)                      |
+| Resetarea parolei        | `resetPasswordForEmail`; același răspuns, indiferent dacă adresa are cont                                      | #101      | da (verificat pe web și mobil, 14.12)                  |
+| Redirect URLs            | `https://kubi-do-it.vercel.app/**`, `kubidoit://**`, `exp://**`                                                | #99, #101 | da (linkurile de resetare merg pe web și mobil, 14.12) |
+| Notificări de securitate | mail la schimbarea parolei și a emailului; `double_confirm_changes` pornit                                     | #102      | da (verificat cu mail real, 14.12)                     |
+| Mail la dispozitiv nou   | construit în proiect (secțiunea de mai sus)                                                                    | #103      | da (primul mail trimis la 14.12)                       |
