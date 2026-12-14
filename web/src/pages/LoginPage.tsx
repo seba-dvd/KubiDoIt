@@ -1,14 +1,19 @@
 import {
+  confirmationSentMessage,
   describeAuthError,
+  resendConfirmationEmail,
+  signUpWithEmail,
   validateCredentials,
   type AuthMode,
   type CredentialsErrors,
   type CredentialsInput,
 } from '@kubidoit/shared';
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate } from 'react-router';
 
 import { PasswordInput } from '../components/PasswordInput';
+import { PasswordRules } from '../components/PasswordRules';
+import { authRedirectUrl, clearAuthLinkError, getAuthLinkError } from '../lib/auth-redirect';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../state/auth-context';
 
@@ -46,12 +51,20 @@ export function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [errors, setErrors] = useState<FormErrors>({});
+  const [errors, setErrors] = useState<FormErrors>(() => {
+    const linkError = getAuthLinkError();
+    return linkError ? { form: linkError } : {};
+  });
   const [notice, setNotice] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  /** The address waiting for its confirmation email (#99): shows „Retrimite emailul”. */
+  const [pendingEmail, setPendingEmail] = useState('');
+  const [resending, setResending] = useState(false);
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
   const confirmPasswordRef = useRef<HTMLInputElement>(null);
+
+  useEffect(clearAuthLinkError, []);
 
   // While the saved session is being restored, show nothing instead of a form that disappears.
   if (loading) return null;
@@ -65,6 +78,7 @@ export function LoginPage() {
     setConfirmPassword('');
     setErrors({});
     setNotice('');
+    setPendingEmail('');
   }
 
   /** The field with an error gets the focus, so its message is read right away. */
@@ -87,23 +101,47 @@ export function LoginPage() {
 
     setErrors({});
     setNotice('');
+    setPendingEmail('');
     setSubmitting(true);
-    const { data, error } =
-      mode === 'login'
-        ? await supabase.auth.signInWithPassword(result.value)
-        : await supabase.auth.signUp(result.value);
-    setSubmitting(false);
-
-    if (error) {
-      const { field, message } = describeAuthError(error);
+    try {
+      if (mode === 'login') {
+        const { error } = await supabase.auth.signInWithPassword(result.value);
+        if (error) throw error;
+      } else {
+        // The link from the confirmation email leads back to the app, already signed in.
+        const { needsConfirmation } = await signUpWithEmail(
+          supabase,
+          result.value,
+          authRedirectUrl(),
+        );
+        if (needsConfirmation) {
+          setNotice(confirmationSentMessage(result.value.email));
+          setPendingEmail(result.value.email);
+        }
+      }
+      // Signed in: onAuthStateChange (AuthProvider) saves the session and this page goes to /tasks.
+    } catch (error) {
+      const authError = error as { code?: string; message: string };
+      const { field, message } = describeAuthError(authError);
       setErrors({ [field]: message });
       if (field !== 'form') focusField(field);
-      return;
+      if (authError.code === 'email_not_confirmed') setPendingEmail(result.value.email);
+    } finally {
+      setSubmitting(false);
     }
-    // Success: onAuthStateChange (AuthProvider) saves the session and this page goes to /tasks.
-    // Only if email confirmation is turned on in Supabase does sign-up return no session yet.
-    if (!data.session) {
-      setNotice('Contul a fost creat. Deschide linkul din emailul primit, apoi autentifică-te.');
+  }
+
+  async function handleResend() {
+    if (!supabase || !pendingEmail) return;
+    setResending(true);
+    setErrors({});
+    try {
+      await resendConfirmationEmail(supabase, pendingEmail, authRedirectUrl());
+      setNotice(`Am retrimis emailul de confirmare la ${pendingEmail}.`);
+    } catch (error) {
+      setErrors({ form: describeAuthError(error as { message: string }).message });
+    } finally {
+      setResending(false);
     }
   }
 
@@ -155,6 +193,12 @@ export function LoginPage() {
               error={errors.password}
               inputRef={passwordRef}
             />
+            {mode === 'register' && <PasswordRules id="auth-password-rules" password={password} />}
+            {mode === 'login' && (
+              <Link to="/am-uitat-parola" className="auth__forgot">
+                Am uitat parola
+              </Link>
+            )}
             {mode === 'register' && (
               <PasswordInput
                 id="auth-confirm-password"
@@ -176,6 +220,16 @@ export function LoginPage() {
               <p className="auth__notice" role="status">
                 {notice}
               </p>
+            )}
+            {pendingEmail && (
+              <button
+                type="button"
+                className="btn btn--block"
+                onClick={handleResend}
+                disabled={resending}
+              >
+                Retrimite emailul
+              </button>
             )}
             <button type="submit" className="btn btn--primary btn--block" disabled={submitting}>
               {texts.submit}

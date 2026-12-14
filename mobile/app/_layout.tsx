@@ -51,23 +51,39 @@ const darkNavigationTheme = withPaperColors(NavigationDarkTheme, MD3DarkTheme);
 
 function RootNavigator() {
   const theme = useTheme();
-  const { session, loading, isDemo } = useAuth();
+  const { session, loading, isDemo, passwordRecovery } = useAuth();
   const segments = useSegments();
   const router = useRouter();
   const navigationState = useRootNavigationState();
 
-  const inLogin = segments[0] === 'login';
-  const needsLoginRedirect = !loading && !isDemo && !session && !inLogin;
+  const screen = segments[0];
+  const inLogin = screen === 'login';
+  // Screens that open without a session: login, „Am uitat parola” and the reset link (#101).
+  const isPublic = inLogin || screen === 'am-uitat-parola' || screen === 'parola-noua';
+  const needsLoginRedirect = !loading && !isDemo && !session && !isPublic;
 
   useEffect(() => {
     if (loading || !navigationState?.key) return;
 
-    if (!isDemo && !session && !inLogin) {
+    if (!isDemo && !session && !isPublic) {
       router.replace('/login');
+    } else if (session && passwordRecovery && screen !== 'parola-noua') {
+      // Signed in by the link from the reset email: choose the new password first.
+      router.replace('/parola-noua');
     } else if (session && inLogin) {
       router.replace('/(tabs)');
     }
-  }, [session, loading, isDemo, inLogin, navigationState?.key, router]);
+  }, [
+    session,
+    loading,
+    isDemo,
+    isPublic,
+    inLogin,
+    passwordRecovery,
+    screen,
+    navigationState?.key,
+    router,
+  ]);
 
   return (
     <View style={styles.root}>
@@ -75,6 +91,8 @@ function RootNavigator() {
         <Stack>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="login" options={{ headerShown: false }} />
+          <Stack.Screen name="am-uitat-parola" options={{ title: 'Am uitat parola' }} />
+          <Stack.Screen name="parola-noua" options={{ title: 'Parolă nouă' }} />
           <Stack.Screen
             name="add-task"
             options={{ presentation: 'modal', title: 'Activitate nouă' }}

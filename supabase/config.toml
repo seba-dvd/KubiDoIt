@@ -161,11 +161,15 @@ site_url = "http://localhost:5173"
 # The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
 # external_url = ""
 # A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
+# The links from the confirmation (#99) and reset (#101) emails. In production the same list is
+# set in the dashboard (Authentication → URL Configuration), with https://kubi-do-it.vercel.app/**.
+# `exp://**` is Expo Go during development (Linking.createURL gives exp://<ip>:8081/--/…).
 additional_redirect_urls = [
   "http://localhost:5173",
   "http://localhost:5173/parola-noua",
   "kubidoit://",
   "kubidoit://parola-noua",
+  "exp://**",
 ]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600
@@ -229,7 +233,8 @@ enable_signup = true
 # addresses. If disabled, only the new email is required to confirm.
 double_confirm_changes = true
 # If enabled, users need to confirm their email address before signing in.
-enable_confirmations = false
+# On (#99): a new account works only after the link from the confirmation email is opened.
+enable_confirmations = true
 # If enabled, users will need to reauthenticate or have logged in recently to change their password.
 secure_password_change = false
 # Controls the minimum amount of time that must pass before sending another signup confirmation or password reset email.
