@@ -12,19 +12,24 @@ flowchart LR
     WEB["@kubidoit/web<br/>React 19 + Vite<br/>React Router 7"]
     MOB["@kubidoit/mobile<br/>Expo SDK 58 + Expo Router<br/>React Native Paper"]
   end
-  SHARED["@kubidoit/shared<br/>tipuri, computeStatus(),<br/>etichete, culori, mock"]
+  SHARED["@kubidoit/shared<br/>tipuri, computeStatus(),<br/>API Supabase, mock"]
   subgraph Supabase["Supabase (Frankfurt, plan Free)"]
     AUTH[Auth<br/>email + parolă]
     API[REST API<br/>PostgREST]
     RT[Realtime]
     DB[(PostgreSQL<br/>+ Row Level Security)]
+    FN[Edge Function<br/>notify-new-device]
   end
+  BREVO[Brevo<br/>SMTP + API email]
   WEB --> SHARED
   MOB --> SHARED
   WEB -- "cheia anon + JWT" --> AUTH & API & RT
   MOB -- "cheia anon + JWT" --> AUTH & API & RT
   API --> DB
   RT --> DB
+  DB -- "pg_net, la dispozitiv nou" --> FN
+  FN --> BREVO
+  AUTH -- "SMTP: confirmare, resetare,<br/>notificări de securitate" --> BREVO
   WEB -. publicare .-> VERCEL[Vercel]
   MOB -. "Expo Go / APK (EAS Build)" .-> PHONE[Android / iOS]
 ```
@@ -33,18 +38,18 @@ flowchart LR
 
 Monorepo cu npm workspaces; `npm install` din rădăcină instalează tot.
 
-| Pachet             | Folder      | Conținut                                                                                                                                                                          |
-| ------------------ | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@kubidoit/shared` | `shared/`   | TypeScript pur, fără React și fără API-uri DOM / React Native. Fără pas de build: aplicațiile importă direct sursa (`src/index.ts`). Testele Vitest stau lângă cod (`*.test.ts`). |
-| `@kubidoit/web`    | `web/`      | Vite, React 19, React Router 7. Pagini: Login, Tasks, Stats. Clientul Supabase: `src/lib/supabase.ts`.                                                                            |
-| `@kubidoit/mobile` | `mobile/`   | Expo SDK 58, Expo Router (ecranele în `app/`), React Native Paper. Tab-uri: Activități, Statistici, Profil. Clientul Supabase: `lib/supabase.ts`.                                 |
-| –                  | `supabase/` | `config.toml` și migrațiile SQL, aplicate în ordinea numelor.                                                                                                                     |
+| Pachet             | Folder      | Conținut                                                                                                                                                                                                       |
+| ------------------ | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@kubidoit/shared` | `shared/`   | TypeScript pur, fără React și fără API-uri DOM / React Native. Fără pas de build: aplicațiile importă direct sursa (`src/index.ts`). Testele Vitest stau lângă cod (`*.test.ts`).                              |
+| `@kubidoit/web`    | `web/`      | Vite, React 19, React Router 7. Pagini: Login, Tasks, Stats. Clientul Supabase: `src/lib/supabase.ts`.                                                                                                         |
+| `@kubidoit/mobile` | `mobile/`   | Expo SDK 58, Expo Router (ecranele în `app/`), React Native Paper. Tab-uri: Activități, Statistici, Profil. Clientul Supabase: `lib/supabase.ts`.                                                              |
+| –                  | `supabase/` | `config.toml` (doar pentru baza locală), migrațiile SQL aplicate în ordinea numelor, testele RLS (`tests/`), Edge Function-ul `notify-new-device` (`functions/`), șabloanele de mail în română (`templates/`). |
 
 Reguli:
 
 - Logica folosită de ambele aplicații se scrie **o singură dată**, în `shared/`.
 - `shared/` nu importă React: hook-urile și componentele rămân în fiecare aplicație.
-- Web și mobil trebuie să folosească **aceeași versiune de React**, cea cerută de Expo SDK 58 (19.3.0). Dacă o aplicație ar avea altă versiune, npm ar instala două copii de React.
+- Web și mobil ar trebui să folosească **aceeași versiune de React**, cea cerută de Expo SDK 58. Acum `web/` are 19.2.3, iar `mobile/` 19.3.0, deci npm instalează două copii; nu e o problemă cât timp `shared/` nu conține hook-uri, dar versiunile trebuie aliniate înainte de orice cod React comun.
 
 ## Logica statusurilor (R3)
 
@@ -64,13 +69,14 @@ flowchart TD
 
 ## Fluxul datelor
 
-1. **Mod demo (acum):** fără `.env`, aplicațiile pornesc cu date mock din `shared/` și păstrează modificările doar în memorie.
-2. **Cu Supabase (de la M3):**
-   - utilizatorul se autentifică prin Supabase Auth (email + parolă), iar sesiunea se păstrează local (`localStorage` pe web, `expo-sqlite/localStorage` pe mobil);
+1. **Mod demo:** fără `.env`, aplicațiile pornesc cu date mock din `shared/` și păstrează modificările doar în memorie.
+2. **Cu Supabase (din v1.7.0):**
+   - utilizatorul se autentifică prin Supabase Auth (email + parolă, cu confirmarea emailului și resetarea parolei), iar sesiunea se păstrează local (`localStorage` pe web, `expo-sqlite/localStorage` pe mobil);
    - citirile și scrierile merg prin REST API cu JWT-ul utilizatorului, iar RLS limitează fiecare cerere la datele lui;
-   - funcțiile de acces la date stau în `shared/src/api/` (activități: listare, creare, ștergere, schimbare status; categorii: listare, creare, ștergere) și primesc clientul Supabase ca parametru, ca să nu fie scrise de două ori;
+   - funcțiile de acces la date stau în `shared/src/api/` (`tasks`, `categories`, `realtime`, `auth`, `groups`) și primesc clientul Supabase ca parametru, ca să nu fie scrise de două ori;
    - filtrarea și gruparea activităților pe categorii (R4) sunt funcții pure în `shared/src/categories.ts`, folosite la fel pe web și pe mobil;
-   - pentru sincronizare (R5, O4 ≤ 5 s), fiecare aplicație se abonează la `postgres_changes` pe tabelul `tasks` și își reîmprospătează lista la fiecare eveniment.
+   - pentru sincronizare (R5, O4 ≤ 5 s), fiecare aplicație se abonează prin `subscribeToTasks()` la `postgres_changes` pe tabelul `tasks` și își actualizează lista la fiecare eveniment;
+   - grupurile (R8) se creează și se folosesc doar prin RPC-urile `create_group` și `join_group`; activitățile de grup sunt rânduri obișnuite din `tasks`, cu `group_id`.
 
 ## Securitate
 
@@ -79,6 +85,9 @@ flowchart TD
 - Toate tabelele au RLS activat; politicile sunt descrise în [schema-bd.md](schema-bd.md).
 - Rolul `anon` nu are drepturi pe tabele: fără autentificare nu se poate citi nimic.
 - Fișierele `.env` sunt în `.gitignore`; fiecare membru le creează din `.env.example`.
+- Funcțiile `security definer` au `search_path` gol; cele care nu trebuie apelate din API au dreptul de execuție scos.
+- Autentificare (#98–#103): SMTP propriu (Brevo), confirmarea emailului, reguli de parolă verificate de server, resetarea parolei fără a dezvălui dacă adresa există, mail la schimbarea parolei sau a emailului și la logarea de pe un dispozitiv nou. Secretele (SMTP, cheia Brevo, secretul webhook-ului) stau doar în Supabase (dashboard, secretele funcției, Vault).
+- Security Advisor: fără avertismente nerezolvate în afară de cele acceptate, descrise în [schema-bd.md](schema-bd.md#security-advisor-și-performance-advisor).
 
 ## Variabile de mediu
 
@@ -92,9 +101,10 @@ Pe Vercel, variabilele web se setează în _Project Settings → Environment Var
 ## Calitate și integrare continuă
 
 - `npm run lint` (ESLint, o singură configurație pentru tot monorepo-ul), `npm run typecheck` (TypeScript în fiecare pachet), `npm test` (Vitest), `npm run format` (Prettier).
-- GitHub Actions (`.github/workflows/ci.yml`) rulează pe fiecare Pull Request: lint, verificarea formatării, typecheck, teste și build-ul web.
+- GitHub Actions (`.github/workflows/ci.yml`) rulează pe fiecare Pull Request jobul `verify`: lint, verificarea formatării, typecheck, teste și build-ul web. `main` e protejat: se intră doar prin PR cu `verify` verde.
+- Testele RLS (`supabase/tests/`) nu sunt în CI: se rulează manual pe proiect după fiecare migrație.
 
 ## Publicare
 
-- **Web:** Vercel, la https://kubi-do-it.vercel.app, cu _Root Directory_ `web/`. Publicarea pornește din GitHub Actions (`.github/workflows/deploy-web.yml`) la fiecare push în `main`, cu token-ul proprietarului contului Vercel: pe planul Hobby, Vercel nu publică din Git commit-urile altor autori, de aceea publicarea automată din Git e oprită în `web/vercel.json`. Până la integrarea autentificării (#24, #25) rulează în mod demo, fără variabilele Supabase. `web/vercel.json` trimite toate rutele la `index.html` (rutare în client).
+- **Web:** Vercel, la https://kubi-do-it.vercel.app, cu _Root Directory_ `web/`. Publicarea pornește din GitHub Actions (`.github/workflows/deploy-web.yml`) la fiecare push în `main`, cu token-ul proprietarului contului Vercel: pe planul Hobby, Vercel nu publică din Git commit-urile altor autori, de aceea publicarea automată din Git e oprită în `web/vercel.json`. Variabilele Supabase sunt setate în Vercel, deci aplicația publicată folosește baza din producție. Publicarea nu așteaptă jobul `verify`. `web/vercel.json` trimite toate rutele la `index.html` (rutare în client).
 - **Mobil:** Expo Go pentru testare; APK Android prin EAS Build (profil `preview`, `buildType: apk`). Publicarea în magazine nu face parte din proiect.
