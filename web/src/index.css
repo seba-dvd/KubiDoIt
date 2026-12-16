@@ -896,3 +896,19 @@ a.btn--block {
   border-radius: inherit;
   background: #2e7d32;
 }
+
+.confirm-dialog {
+  max-width: 24rem;
+  padding: 1.25rem;
+}
+
+.confirm-dialog::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+
+.confirm-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
