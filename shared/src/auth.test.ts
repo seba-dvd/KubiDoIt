@@ -227,7 +227,9 @@ describe('parseAuthRedirect', () => {
       'kubidoit://parola-noua#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid',
     );
     expect(result).toMatchObject({ kind: 'error', code: 'otp_expired' });
-    expect(result?.kind === 'error' && result.message).toMatch(/nu mai este valid/);
+    const message = result?.kind === 'error' ? result.message : '';
+    expect(message).toMatch(/nu mai este valid/);
+    expect(message).toMatch(/cel mai nou email/);
   });
 
   it('gives a general message for other errors', () => {

@@ -145,7 +145,13 @@ export type AuthRedirect =
   | { kind: 'code'; code: string }
   | { kind: 'error'; code: string | null; message: string };
 
-const EXPIRED_LINK = 'Linkul nu mai este valid (a expirat sau a fost deja folosit). Cere unul nou.';
+/**
+ * Supabase answers `otp_expired` for every link it no longer accepts: used once already, too old,
+ * or replaced by a newer email (each new sign-up, resend or reset request cancels the earlier links).
+ */
+const EXPIRED_LINK =
+  'Linkul nu mai este valid: a fost deja folosit, a expirat sau între timp ai cerut un email nou. ' +
+  'Folosește linkul din cel mai nou email sau cere altul. Dacă ți-ai confirmat deja contul, te poți autentifica.';
 
 function decodeParam(text: string): string {
   return decodeURIComponent(text.replace(/\+/g, ' '));
