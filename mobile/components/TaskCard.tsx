@@ -44,10 +44,17 @@ export function TaskCard({ task, status, category = null }: TaskCardProps) {
           <StatusBadge status={status} />
         </View>
         <Text variant="bodyMedium">Termen: {formatDue(task.due_at)}</Text>
+        {task.is_critical && (
+          <View style={[styles.tag, { backgroundColor: theme.colors.errorContainer }]}>
+            <Text variant="labelMedium" style={{ color: theme.colors.onErrorContainer }}>
+              Critic
+            </Text>
+          </View>
+        )}
         {category && (
           <View
             style={[
-              styles.categoryTag,
+              styles.tag,
               { backgroundColor: category.color ?? theme.colors.secondaryContainer },
             ]}
           >
@@ -114,7 +121,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   title: { flex: 1 },
   closed: { textDecorationLine: 'line-through' },
-  categoryTag: {
+  tag: {
     alignSelf: 'flex-start',
     borderRadius: 8,
     paddingHorizontal: 8,

@@ -84,7 +84,12 @@ export default function NewPasswordScreen() {
       style={[styles.flex, { backgroundColor: theme.colors.background }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        // iOS: the header is see-through and lies over the screen; this moves the content below it.
+        contentInsetAdjustmentBehavior="automatic"
+      >
         {session.user.email && (
           <Text variant="bodyLarge" style={{ color: theme.colors.onSurfaceVariant }}>
             Pentru contul {session.user.email}

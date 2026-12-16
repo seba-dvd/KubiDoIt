@@ -49,7 +49,12 @@ export default function ForgotPasswordScreen() {
       style={[styles.flex, { backgroundColor: theme.colors.background }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        // iOS: the header is see-through and lies over the screen; this moves the content below it.
+        contentInsetAdjustmentBehavior="automatic"
+      >
         <Text variant="bodyLarge" style={{ color: theme.colors.onSurfaceVariant }}>
           Scrie emailul contului și îți trimitem un link pentru o parolă nouă.
         </Text>

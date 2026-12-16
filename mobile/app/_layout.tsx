@@ -27,7 +27,7 @@ export { ErrorBoundary } from 'expo-router';
 
 export const unstable_settings = {
   // Keeps a back button when the app is opened directly on a modal screen.
-  initialRouteName: '(tabs)',
+  anchor: '(tabs)',
 };
 
 /** Headers and the tab bar use the same colours as the Paper components. */
