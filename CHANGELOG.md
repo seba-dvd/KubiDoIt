@@ -16,6 +16,37 @@ Versiunea are forma **MAJOR.MINOR.PATCH** și se alege după tipul commit-urilor
 - Fiecare versiune are un tag Git `vX.Y.Z` și o pagină de [Release pe GitHub](https://github.com/seba-dvd/KubiDoIt/releases).
 - Pașii pentru o versiune nouă sunt în secțiunea [Cum se publică o versiune](#cum-se-publică-o-versiune).
 
+## [1.9.0] – 2026-12-16
+
+### Adăugat
+
+- Confirmarea emailului la înregistrare, „Am uitat parola” și lista cerințelor de parolă, pe web și mobil: paginile `/am-uitat-parola` și `/parola-noua` pe web, ecranele cu același nume pe mobil, butonul „Schimbă parola” în Cont / Profil, „Retrimite emailul” după înregistrare; linkul din mail duce înapoi în aplicație. `shared/`: `signUpWithEmail`, `resendConfirmationEmail`, `validateEmail`, `parseAuthRedirect` (#99, #100, #101, PR #114).
+- Mail la logarea de pe un dispozitiv nou: migrațiile `20261211120000_known_devices` și `20261211130000_pg_net_schema`, Edge Function-ul `notify-new-device` (trimite prin Brevo) și testul `supabase/tests/rls_known_devices.sql` (#103, PR #115).
+- Confirmare înainte de ștergerea unei activități, pe web și mobil (#57, PR #120).
+- Mobil: categorii (R4), cu filtre și listă grupată pe categorii (#31, PR #121).
+- Mobil: remindere locale pentru activitățile critice (R6), cu o oră înainte de termen, prin `expo-notifications` (#35, PR #124).
+- Mobil: ecranele de grupuri (R8): tabul Grupuri, cod de invitație, membri, activități comune (#43, PR #125).
+- Mobil: profilul EAS `preview`, pentru APK-ul Android (#46, PR #126).
+
+### Corectat
+
+- Mesajul pentru un link din email care nu mai e valid explică și cazul cel mai des întâlnit: un email mai nou a anulat linkul vechi (PR #129).
+
+### Documentație
+
+- Documentația backend finală, verificată pe producție (#51, PR #116, #117).
+- Planul de testare R1–R3 (#22, PR #122) și ghidul de utilizare mobil (#49, PR #127).
+- Măsurarea O4: sincronizarea web ↔ mobil în 3–5 s, în ambele direcții (#28, PR #128).
+
+### Teste
+
+- Cazurile Vitest R1–R3 legate de ID-urile din plan (#55, PR #119).
+- Teste end-to-end web cu Playwright, cu job `e2e` în CI (#56, PR #123).
+
+### Altele
+
+- Iconițele aplicației mobile sunt PNG-uri reale și mai mici; `package.json` din rădăcină nu mai depinde de `expo`; `CLAUDE.md` adus la zi (PR #118).
+
 ## [1.8.0] – 2026-12-11
 
 ### Adăugat
@@ -232,6 +263,7 @@ Versiunea are forma **MAJOR.MINOR.PATCH** și se alege după tipul commit-urilor
 
    `vA.B.C` este versiunea anterioară. Pe lângă secțiunea din CHANGELOG, Release-ul primește automat lista PR-urilor incluse (cu link spre fiecare) și link-ul „Full Changelog” spre diff-ul de cod față de versiunea anterioară. Arhivele „Source code (zip / tar.gz)” le adaugă GitHub singur și nu pot fi scoase.
 
+[1.9.0]: https://github.com/seba-dvd/KubiDoIt/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/seba-dvd/KubiDoIt/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/seba-dvd/KubiDoIt/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/seba-dvd/KubiDoIt/compare/v1.5.2...v1.6.0
