@@ -1,6 +1,13 @@
-import { formatDue, STATUS_COLORS, type Task, type TaskStatus } from '@kubidoit/shared';
+import {
+  DELETE_CONFIRM,
+  formatDue,
+  STATUS_COLORS,
+  type Task,
+  type TaskStatus,
+} from '@kubidoit/shared';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Button, Card, Text, useTheme } from 'react-native-paper';
+import { Button, Card, Dialog, Portal, Text, useTheme } from 'react-native-paper';
 
 import { useTasks } from '@/state/tasks-context';
 
@@ -8,6 +15,7 @@ import { StatusBadge } from './StatusBadge';
 
 export function TaskCard({ task, status }: { task: Task; status: TaskStatus }) {
   const { removeTask, setTaskStatus } = useTasks();
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const theme = useTheme();
   const isClosed = status === 'completed' || status === 'canceled';
 
@@ -45,10 +53,34 @@ export function TaskCard({ task, status }: { task: Task; status: TaskStatus }) {
             Reactivează
           </Button>
         )}
-        <Button mode="text" textColor={theme.colors.error} onPress={() => removeTask(task.id)}>
+        <Button
+          mode="text"
+          textColor={theme.colors.error}
+          onPress={() => setConfirmingDelete(true)}
+        >
           Șterge
         </Button>
       </Card.Actions>
+      <Portal>
+        <Dialog visible={confirmingDelete} onDismiss={() => setConfirmingDelete(false)}>
+          <Dialog.Title>{DELETE_CONFIRM.title}</Dialog.Title>
+          <Dialog.Content>
+            <Text variant="bodyMedium">{DELETE_CONFIRM.message(task.title)}</Text>
+          </Dialog.Content>
+          <Dialog.Actions>
+            <Button onPress={() => setConfirmingDelete(false)}>{DELETE_CONFIRM.cancel}</Button>
+            <Button
+              textColor={theme.colors.error}
+              onPress={() => {
+                setConfirmingDelete(false);
+                removeTask(task.id);
+              }}
+            >
+              {DELETE_CONFIRM.confirm}
+            </Button>
+          </Dialog.Actions>
+        </Dialog>
+      </Portal>
     </Card>
   );
 }

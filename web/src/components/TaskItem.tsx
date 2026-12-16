@@ -8,7 +8,8 @@ import {
 
 import { useTasks } from '../state/tasks-context';
 import { StatusBadge } from './StatusBadge';
-
+import { useState } from 'react';
+import { ConfirmDeleteDialog } from './ConfirmDeleteDialog';
 interface TaskItemProps {
   task: Task;
   status: TaskStatus;
@@ -18,6 +19,7 @@ interface TaskItemProps {
 
 export function TaskItem({ task, status, category }: TaskItemProps) {
   const { removeTask, setTaskStatus } = useTasks();
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const isClosed = status === 'completed' || status === 'canceled';
 
   return (
@@ -68,11 +70,18 @@ export function TaskItem({ task, status, category }: TaskItemProps) {
         <button
           type="button"
           className="btn btn--small btn--danger"
-          onClick={() => removeTask(task.id)}
+          onClick={() => setConfirmingDelete(true)}
         >
           Șterge
         </button>
       </div>
+      {confirmingDelete && (
+        <ConfirmDeleteDialog
+          taskTitle={task.title}
+          onCancel={() => setConfirmingDelete(false)}
+          onConfirm={() => removeTask(task.id)}
+        />
+      )}
     </li>
   );
 }
