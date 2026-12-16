@@ -8,6 +8,13 @@ export interface AuthContextValue {
   loading: boolean;
   /** No Supabase configuration (mobile/.env is missing): no accounts, the app runs on local mock data. */
   isDemo: boolean;
+  /** Signed in through the link of a reset email: the app shows „Parolă nouă” first (#101). */
+  passwordRecovery: boolean;
+  /** Called after the new password is saved. */
+  finishPasswordRecovery: () => void;
+  /** Why an email link could not be used (expired, already used), until a screen shows it. */
+  linkError: string | null;
+  clearLinkError: () => void;
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null);

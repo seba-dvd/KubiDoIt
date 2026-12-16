@@ -7,6 +7,8 @@ export interface NewTaskInput {
   category_id?: string | null;
   /** „Critic” (R6): a reminder one hour before the deadline. Missing means `false`. */
   is_critical?: boolean;
+  /** Group the task is created in (R8); missing or `null` means a personal task. */
+  group_id?: string | null;
 }
 
 export type NewTaskErrors = Partial<Record<'title' | 'due_at', string>>;

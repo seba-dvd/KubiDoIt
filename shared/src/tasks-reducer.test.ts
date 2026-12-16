@@ -35,19 +35,19 @@ describe('createLocalTask', () => {
 });
 
 describe('tasksReducer', () => {
-  it('adds a task (R1)', () => {
+  it('AD-07: adds a task (R1)', () => {
     expect(tasksReducer([task('a')], { type: 'added', task: task('b') }).map((t) => t.id)).toEqual([
       'a',
       'b',
     ]);
   });
 
-  it('removes a task by id (R2)', () => {
+  it('DEL-01: removes a task by id (R2)', () => {
     const state = [task('a'), task('b')];
     expect(tasksReducer(state, { type: 'removed', id: 'a' }).map((t) => t.id)).toEqual(['b']);
   });
 
-  it('marks a task completed and records when (R3, R7)', () => {
+  it('TR-01: marks a task completed and records when (R3, R7)', () => {
     const [result] = tasksReducer([task('a')], {
       type: 'statusChanged',
       id: 'a',
@@ -61,7 +61,7 @@ describe('tasksReducer', () => {
     });
   });
 
-  it('keeps the original completion time if completed again', () => {
+  it('TR-02: keeps the original completion time if completed again', () => {
     const completed = tasksReducer([task('a')], {
       type: 'statusChanged',
       id: 'a',
@@ -77,7 +77,7 @@ describe('tasksReducer', () => {
     expect(again.completed_at).toBe(LATER);
   });
 
-  it('clears the completion time when canceled or reactivated', () => {
+  it('TR-03: clears the completion time when canceled or reactivated', () => {
     const completed = tasksReducer([task('a')], {
       type: 'statusChanged',
       id: 'a',

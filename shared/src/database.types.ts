@@ -57,6 +57,87 @@ export type Database = {
         };
         Relationships: [];
       };
+      group_members: {
+        Row: {
+          group_id: string;
+          joined_at: string;
+          role: string;
+          user_id: string;
+        };
+        Insert: {
+          group_id: string;
+          joined_at?: string;
+          role?: string;
+          user_id: string;
+        };
+        Update: {
+          group_id?: string;
+          joined_at?: string;
+          role?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'group_members_group_id_fkey';
+            columns: ['group_id'];
+            isOneToOne: false;
+            referencedRelation: 'groups';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'group_members_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      groups: {
+        Row: {
+          created_at: string;
+          id: string;
+          invite_code: string;
+          name: string;
+          owner_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          id?: string;
+          invite_code?: string;
+          name: string;
+          owner_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          invite_code?: string;
+          name?: string;
+          owner_id?: string;
+        };
+        Relationships: [];
+      };
+      profiles: {
+        Row: {
+          created_at: string;
+          display_name: string;
+          email: string | null;
+          id: string;
+        };
+        Insert: {
+          created_at?: string;
+          display_name: string;
+          email?: string | null;
+          id: string;
+        };
+        Update: {
+          created_at?: string;
+          display_name?: string;
+          email?: string | null;
+          id?: string;
+        };
+        Relationships: [];
+      };
       tasks: {
         Row: {
           category_id: string | null;
@@ -64,6 +145,7 @@ export type Database = {
           created_at: string;
           description: string | null;
           due_at: string;
+          group_id: string | null;
           id: string;
           is_critical: boolean;
           manual_status: string | null;
@@ -77,6 +159,7 @@ export type Database = {
           created_at?: string;
           description?: string | null;
           due_at: string;
+          group_id?: string | null;
           id?: string;
           is_critical?: boolean;
           manual_status?: string | null;
@@ -90,6 +173,7 @@ export type Database = {
           created_at?: string;
           description?: string | null;
           due_at?: string;
+          group_id?: string | null;
           id?: string;
           is_critical?: boolean;
           manual_status?: string | null;
@@ -105,6 +189,13 @@ export type Database = {
             referencedRelation: 'categories';
             referencedColumns: ['id'];
           },
+          {
+            foreignKeyName: 'tasks_group_id_fkey';
+            columns: ['group_id'];
+            isOneToOne: false;
+            referencedRelation: 'groups';
+            referencedColumns: ['id'];
+          },
         ];
       };
     };
@@ -112,7 +203,26 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      create_group: {
+        Args: { p_name: string };
+        Returns: {
+          created_at: string;
+          id: string;
+          invite_code: string;
+          name: string;
+          owner_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'groups';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      is_group_member: { Args: { p_group_id: string }; Returns: boolean };
+      is_group_owner: { Args: { p_group_id: string }; Returns: boolean };
+      join_group: { Args: { p_invite_code: string }; Returns: string };
+      shares_group_with: { Args: { p_user_id: string }; Returns: boolean };
     };
     Enums: {
       [_ in never]: never;

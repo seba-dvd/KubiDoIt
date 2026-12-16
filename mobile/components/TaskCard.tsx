@@ -58,17 +58,17 @@ export function TaskCard({ task, status, category = null }: TaskCardProps) {
         )}
       </Card.Content>
       <Card.Actions>
-        {/* Card.Actions passes props to each child, so no fragment here: an array of buttons. */}
-        {task.manual_status === null ? (
-          [
-            <Button key="complete" mode="text" onPress={() => setTaskStatus(task.id, 'completed')}>
-              Complet
-            </Button>,
-            <Button key="cancel" mode="text" onPress={() => setTaskStatus(task.id, 'canceled')}>
-              Anulează
-            </Button>,
-          ]
-        ) : (
+        {task.manual_status === null && (
+          <Button mode="text" onPress={() => setTaskStatus(task.id, 'completed')}>
+            Complet
+          </Button>
+        )}
+        {task.manual_status === null && (
+          <Button mode="text" onPress={() => setTaskStatus(task.id, 'canceled')}>
+            Anulează
+          </Button>
+        )}
+        {task.manual_status !== null && (
           <Button mode="text" onPress={() => setTaskStatus(task.id, null)}>
             Reactivează
           </Button>

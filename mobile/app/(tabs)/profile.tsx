@@ -1,5 +1,6 @@
 import { describeAuthError } from '@kubidoit/shared';
 import Constants from 'expo-constants';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button, HelperText, List, Text, useTheme } from 'react-native-paper';
@@ -9,6 +10,7 @@ import { useAuth } from '@/state/auth-context';
 
 export default function ProfileScreen() {
   const theme = useTheme();
+  const router = useRouter();
   const { session, isDemo } = useAuth();
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState('');
@@ -53,6 +55,17 @@ export default function ProfileScreen() {
           left={(props) => <List.Icon {...props} icon="information-outline" />}
         />
       </List.Section>
+
+      {session && (
+        <Button
+          mode="outlined"
+          icon="lock-reset"
+          onPress={() => router.push('/parola-noua')}
+          style={styles.signOutButton}
+        >
+          Schimbă parola
+        </Button>
+      )}
 
       {session && (
         <Button

@@ -50,3 +50,6 @@ Thumbs.db
 
 # Setările locale ale fiecăruia în Claude Code
 .claude/settings.local.json
+
+# Note locale pentru Claude Code (nu se publică)
+CLAUDE.local.md

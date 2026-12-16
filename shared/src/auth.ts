@@ -15,11 +15,55 @@ export type CredentialsValidation =
   | { ok: true; value: { email: string; password: string } }
   | { ok: false; errors: CredentialsErrors };
 
-/** Supabase Auth's default minimum; the server checks it as well. */
-export const PASSWORD_MIN_LENGTH = 6;
+/**
+ * Our minimum password length (Supabase's default is 6). The same rule is set on the server
+ * (dashboard + `minimum_password_length` in supabase/config.toml), which rejects weaker passwords.
+ */
+export const PASSWORD_MIN_LENGTH = 8;
+
+/** One password requirement, as the register form shows it in its checklist. */
+export interface PasswordRule {
+  id: 'length' | 'lower' | 'upper' | 'digit';
+  /** Shown under the password field, e.g. „O literă mare”. */
+  label: string;
+  met: boolean;
+}
+
+/**
+ * Checks a new password against the server's rules (`lower_upper_letters_digits`).
+ * Only ASCII letters count, like on the server: „ă” or „Ș” is not a lower / upper letter there.
+ */
+export function checkPasswordStrength(password: string): PasswordRule[] {
+  return [
+    {
+      id: 'length',
+      label: `Cel puțin ${PASSWORD_MIN_LENGTH} caractere`,
+      met: password.length >= PASSWORD_MIN_LENGTH,
+    },
+    { id: 'lower', label: 'O literă mică', met: /[a-z]/.test(password) },
+    { id: 'upper', label: 'O literă mare', met: /[A-Z]/.test(password) },
+    { id: 'digit', label: 'O cifră', met: /[0-9]/.test(password) },
+  ];
+}
+
+/** „Parola trebuie să aibă: o literă mare, o cifră.”, or `null` when every rule is met. */
+function missingRulesMessage(password: string): string | null {
+  const missing = checkPasswordStrength(password).filter((rule) => !rule.met);
+  if (missing.length === 0) return null;
+  const list = missing.map((rule) => rule.label.charAt(0).toLowerCase() + rule.label.slice(1));
+  return `Parola trebuie să aibă: ${list.join(', ')}.`;
+}
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const INVALID_EMAIL = 'Introdu un email valid, de forma nume@exemplu.ro.';
+
+/** The error for an email field (e.g. „Am uitat parola”), or `null` when it looks valid. */
+export function validateEmail(email: string): string | null {
+  const trimmed = email.trim();
+  if (!trimmed) return 'Emailul este obligatoriu.';
+  if (!EMAIL_PATTERN.test(trimmed)) return INVALID_EMAIL;
+  return null;
+}
 
 /**
  * Validates the login / register form before it reaches Supabase.
@@ -32,16 +76,15 @@ export function validateCredentials(
   const errors: CredentialsErrors = {};
 
   const email = input.email.trim();
-  if (!email) {
-    errors.email = 'Emailul este obligatoriu.';
-  } else if (!EMAIL_PATTERN.test(email)) {
-    errors.email = INVALID_EMAIL;
-  }
+  const emailError = validateEmail(email);
+  if (emailError) errors.email = emailError;
 
   if (!input.password) {
     errors.password = 'Parola este obligatorie.';
-  } else if (mode === 'register' && input.password.length < PASSWORD_MIN_LENGTH) {
-    errors.password = `Parola trebuie să aibă cel puțin ${PASSWORD_MIN_LENGTH} caractere.`;
+  } else if (mode === 'register') {
+    // Old accounts keep logging in with their old passwords: the rules apply only to new ones.
+    const missing = missingRulesMessage(input.password);
+    if (missing) errors.password = missing;
   }
 
   if (mode === 'register') {
@@ -54,6 +97,108 @@ export function validateCredentials(
 
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   return { ok: true, value: { email, password: input.password } };
+}
+
+/**
+ * Shown after „Am uitat parola”, whether the address has an account or not,
+ * so the form cannot be used to find out which addresses are registered.
+ */
+export const PASSWORD_RESET_SENT =
+  'Dacă adresa are cont, vei primi în câteva minute un email cu linkul pentru o parolă nouă.';
+
+export type NewPasswordValidation =
+  | { ok: true; password: string }
+  | { ok: false; errors: Pick<CredentialsErrors, 'password' | 'confirmPassword'> };
+
+/** Validates the „Parolă nouă” form (#101) with the same rules as registration (#100). */
+export function validateNewPassword(
+  password: string,
+  confirmPassword: string,
+): NewPasswordValidation {
+  const errors: Pick<CredentialsErrors, 'password' | 'confirmPassword'> = {};
+
+  if (!password) {
+    errors.password = 'Parola este obligatorie.';
+  } else {
+    const missing = missingRulesMessage(password);
+    if (missing) errors.password = missing;
+  }
+
+  if (!confirmPassword) {
+    errors.confirmPassword = 'Confirmă parola.';
+  } else if (confirmPassword !== password) {
+    errors.confirmPassword = 'Parolele nu coincid.';
+  }
+
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
+  return { ok: true, password };
+}
+
+/** Shown after sign-up when the account must be confirmed by email first (#99). */
+export function confirmationSentMessage(email: string): string {
+  return `Ți-am trimis un email de confirmare la ${email}. Deschide linkul din el ca să-ți activezi contul.`;
+}
+
+/** What an auth link from an email (confirm account, reset password) carries back to the app. */
+export type AuthRedirect =
+  | { kind: 'session'; accessToken: string; refreshToken: string; type: string | null }
+  | { kind: 'code'; code: string }
+  | { kind: 'error'; code: string | null; message: string };
+
+const EXPIRED_LINK = 'Linkul nu mai este valid (a expirat sau a fost deja folosit). Cere unul nou.';
+
+function decodeParam(text: string): string {
+  return decodeURIComponent(text.replace(/\+/g, ' '));
+}
+
+/**
+ * Reads the tokens, the PKCE code or the error that Supabase Auth puts in the URL of an email
+ * link: `…#access_token=…&refresh_token=…&type=recovery`, `…?code=…` or `…#error=…`.
+ * Returns `null` for an ordinary link. The web client does this itself (`detectSessionInUrl`);
+ * the mobile app calls it on the deep link `kubidoit://…`.
+ */
+export function parseAuthRedirect(url: string): AuthRedirect | null {
+  const params = new Map<string, string>();
+  const hashAt = url.indexOf('#');
+  const beforeHash = hashAt >= 0 ? url.slice(0, hashAt) : url;
+  const queryAt = beforeHash.indexOf('?');
+  const parts = [
+    queryAt >= 0 ? beforeHash.slice(queryAt + 1) : '',
+    hashAt >= 0 ? url.slice(hashAt + 1) : '',
+  ];
+  // Not URLSearchParams: React Native's version is incomplete.
+  for (const part of parts) {
+    for (const pair of part.split('&')) {
+      const at = pair.indexOf('=');
+      if (at <= 0) continue;
+      try {
+        params.set(decodeParam(pair.slice(0, at)), decodeParam(pair.slice(at + 1)));
+      } catch {
+        // A malformed %-escape: skip that pair.
+      }
+    }
+  }
+
+  const error = params.get('error') ?? params.get('error_code');
+  if (error) {
+    const code = params.get('error_code') ?? null;
+    const expired = code === 'otp_expired' || code === 'flow_state_expired';
+    return {
+      kind: 'error',
+      code,
+      message: expired ? EXPIRED_LINK : 'Linkul nu a putut fi folosit. Încearcă din nou.',
+    };
+  }
+
+  const accessToken = params.get('access_token');
+  const refreshToken = params.get('refresh_token');
+  if (accessToken && refreshToken) {
+    return { kind: 'session', accessToken, refreshToken, type: params.get('type') ?? null };
+  }
+
+  const code = params.get('code');
+  if (code) return { kind: 'code', code };
+  return null;
 }
 
 /** The parts of a Supabase `AuthError` used here. */
@@ -84,8 +229,10 @@ export function describeAuthError(error: AuthErrorLike): AuthErrorMessage {
     case 'weak_password':
       return {
         field: 'password',
-        message: 'Parola nu este destul de sigură. Alege una mai lungă, cu litere și cifre.',
+        message: `Parola nu este destul de sigură: folosește cel puțin ${PASSWORD_MIN_LENGTH} caractere, cu o literă mică, o literă mare și o cifră.`,
       };
+    case 'same_password':
+      return { field: 'password', message: 'Parola nouă trebuie să fie diferită de cea veche.' };
     case 'email_not_confirmed':
       return { field: 'form', message: 'Confirmă-ți adresa de email, apoi încearcă din nou.' };
     case 'over_request_rate_limit':

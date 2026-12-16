@@ -13,3 +13,4 @@ export * from './periods';
 export * from './mock';
 export * from './api';
 export * from './categories';
+export * from './groups';
