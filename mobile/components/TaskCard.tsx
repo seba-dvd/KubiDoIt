@@ -2,6 +2,7 @@ import {
   DELETE_CONFIRM,
   formatDue,
   STATUS_COLORS,
+  type Category,
   type Task,
   type TaskStatus,
 } from '@kubidoit/shared';
@@ -13,7 +14,14 @@ import { useTasks } from '@/state/tasks-context';
 
 import { StatusBadge } from './StatusBadge';
 
-export function TaskCard({ task, status }: { task: Task; status: TaskStatus }) {
+interface TaskCardProps {
+  task: Task;
+  status: TaskStatus;
+  /** The task's category, shown as a label under the deadline. */
+  category?: Category | null;
+}
+
+export function TaskCard({ task, status, category = null }: TaskCardProps) {
   const { removeTask, setTaskStatus } = useTasks();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const theme = useTheme();
@@ -36,6 +44,21 @@ export function TaskCard({ task, status }: { task: Task; status: TaskStatus }) {
           <StatusBadge status={status} />
         </View>
         <Text variant="bodyMedium">Termen: {formatDue(task.due_at)}</Text>
+        {category && (
+          <View
+            style={[
+              styles.categoryTag,
+              { backgroundColor: category.color ?? theme.colors.secondaryContainer },
+            ]}
+          >
+            <Text
+              variant="labelMedium"
+              style={{ color: category.color ? '#FFFFFF' : theme.colors.onSecondaryContainer }}
+            >
+              {category.name}
+            </Text>
+          </View>
+        )}
       </Card.Content>
       <Card.Actions>
         {task.manual_status === null && (
@@ -91,4 +114,10 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   title: { flex: 1 },
   closed: { textDecorationLine: 'line-through' },
+  categoryTag: {
+    alignSelf: 'flex-start',
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
 });
