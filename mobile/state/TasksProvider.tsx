@@ -14,14 +14,19 @@ import {
   tasksReducer,
   type Category,
   type KubiClient,
+  type Task,
 } from '@kubidoit/shared';
 import { useEffect, useMemo, useReducer, useState, type ReactNode } from 'react';
 
+import { useReminders } from '@/hooks/useReminders';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { useAuth } from './auth-context';
 import { TasksContext, type TasksContextValue, type TasksLoadStatus } from './tasks-context';
 
 const CHECK_CONNECTION = 'Verifică conexiunea și încearcă din nou.';
+
+/** The same empty list every time, so signing out does not re-run the reminder sync on each render. */
+const NO_TASKS: Task[] = [];
 
 const byName = (a: Category, b: Category) => a.name.localeCompare(b.name, 'ro');
 
@@ -85,6 +90,13 @@ export function TasksProvider({ children }: { children: ReactNode }) {
     if (loaded?.userId !== userId) status = 'loading';
     else if (loaded.failed) status = 'error';
   }
+
+  // R6: reminders for critical tasks, scheduled on the phone (they show with the app closed too).
+  // Signed out: none; while loading or after a failed load: the ones already scheduled stay.
+  let reminderTasks: Task[] | null = null;
+  if (!isDemo && !userId) reminderTasks = NO_TASKS;
+  else if (status === 'ready') reminderTasks = tasks;
+  useReminders(reminderTasks);
 
   const value = useMemo<TasksContextValue>(() => {
     /** Runs a change in Supabase; on failure shows `message` and resolves to `false`. */

@@ -8,9 +8,10 @@ import {
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { Button, Chip, HelperText, Text, TextInput } from 'react-native-paper';
+import { Button, Chip, HelperText, Switch, Text, TextInput } from 'react-native-paper';
 
 import { DueDateField } from '@/components/DueDateField';
+import { askReminderPermission, type ReminderPermission } from '@/lib/notifications';
 import { useTasks } from '@/state/tasks-context';
 
 export default function AddTaskScreen() {
@@ -19,8 +20,16 @@ export default function AddTaskScreen() {
   /** `null` means „Fără categorie”. */
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [due, setDue] = useState(() => tomorrowAtNoon());
+  const [critical, setCritical] = useState(false);
+  const [permission, setPermission] = useState<ReminderPermission | null>(null);
   const [errors, setErrors] = useState<NewTaskErrors>({});
   const [saving, setSaving] = useState(false);
+
+  async function handleCriticalChange(checked: boolean) {
+    setCritical(checked);
+    // The first time „Critic” is turned on, the phone asks for notifications.
+    if (checked) setPermission(await askReminderPermission());
+  }
 
   async function save() {
     if (saving) return;
@@ -37,7 +46,7 @@ export default function AddTaskScreen() {
     setSaving(true);
     // A category deleted meanwhile is not sent.
     const category = categories.some((c) => c.id === categoryId) ? categoryId : null;
-    const ok = await addTask({ ...result.value, category_id: category });
+    const ok = await addTask({ ...result.value, category_id: category, is_critical: critical });
     setSaving(false);
     if (ok) router.back();
   }
@@ -91,6 +100,24 @@ export default function AddTaskScreen() {
           );
         })}
       </View>
+      <View style={styles.critical}>
+        <Text variant="bodyLarge">Critic</Text>
+        <Switch
+          value={critical}
+          onValueChange={(checked) => {
+            void handleCriticalChange(checked);
+          }}
+          disabled={saving}
+          accessibilityLabel="Critic"
+        />
+      </View>
+      <HelperText
+        type={critical && isBlocked(permission) ? 'error' : 'info'}
+        visible
+        style={styles.criticalHint}
+      >
+        {criticalHint(critical, permission)}
+      </HelperText>
       {error && (
         <HelperText type="error" visible>
           {error}
@@ -111,8 +138,25 @@ export default function AddTaskScreen() {
   );
 }
 
+function isBlocked(permission: ReminderPermission | null): boolean {
+  return permission === 'denied' || permission === 'unsupported';
+}
+
+/** Under „Critic”: what the reminder does, or why it will not appear. */
+function criticalHint(critical: boolean, permission: ReminderPermission | null): string {
+  if (critical && permission === 'denied') {
+    return 'Notificările sunt blocate pentru KubiDoIt, așa că nu vei primi remindere. Le poți permite din setările telefonului.';
+  }
+  if (critical && permission === 'unsupported') {
+    return 'Aici nu se pot trimite notificări; reminderele apar doar în aplicația de pe telefon.';
+  }
+  return 'Primești o notificare cu o oră înainte de termen, chiar dacă aplicația e închisă.';
+}
+
 const styles = StyleSheet.create({
   container: { padding: 16, gap: 4 },
   label: { marginTop: 4 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4, marginBottom: 16 },
+  critical: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  criticalHint: { marginBottom: 8 },
 });
