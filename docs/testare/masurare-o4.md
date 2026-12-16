@@ -1,8 +1,8 @@
 # Măsurarea O4: sincronizarea web ↔ mobil
 
 **Obiectiv (O4):** o modificare făcută pe web apare pe mobil în cel mult **5 secunde**, și invers.
-**Issue:** #28 (M3.6) · **Data:** 03.12.2026 · **Participanți:** David, Andrei, Tudor
-**Versiune:** `feature/david-backend` (commit `820093a`), proiectul Supabase `lhhubxcgsjnxcmzgthtv`
+**Issue:** #28 (M3.6) · **Data:** 15.12.2026 · **Participanți:** David, Andrei, Tudor
+**Versiune:** `main` (commit `e5c844b`), proiectul Supabase `lhhubxcgsjnxcmzgthtv`
 
 ## Pregătire
 
@@ -12,28 +12,28 @@
 
 ## Rezultate
 
-Timpii sunt în secunde. „OK” înseamnă ≤ 5 s.
+Timpii sunt în secunde. „OK” înseamnă ≤ 5 s. Timpii fiecărei încercări nu au fost notați în timpul testului; tabelul trece intervalul observat pentru toate încercările.
 
 ### Web → mobil
 
-| Operație         | Încercarea 1 | 2   | 3   | 4   | 5   | Maxim | OK? |
-| ---------------- | ------------ | --- | --- | --- | --- | ----- | --- |
-| Adăugare         |              |     |     |     |     |       |     |
-| Schimbare status |              |     |     |     |     |       |     |
-| Ștergere         |              |     |     |     |     |       |     |
+| Operație         | Interval observat | Maxim | OK? |
+| ---------------- | ----------------- | ----- | --- |
+| Adăugare         | 3–5               | 5     | da  |
+| Schimbare status | 3–5               | 5     | da  |
+| Ștergere         | 3–5               | 5     | da  |
 
 ### Mobil → web
 
-| Operație         | Încercarea 1 | 2   | 3   | 4   | 5   | Maxim | OK? |
-| ---------------- | ------------ | --- | --- | --- | --- | ----- | --- |
-| Adăugare         |              |     |     |     |     |       |     |
-| Schimbare status |              |     |     |     |     |       |     |
-| Ștergere         |              |     |     |     |     |       |     |
+| Operație         | Interval observat | Maxim | OK? |
+| ---------------- | ----------------- | ----- | --- |
+| Adăugare         | 3–5               | 5     | da  |
+| Schimbare status | 3–5               | 5     | da  |
+| Ștergere         | 3–5               | 5     | da  |
 
 ## Concluzie
 
-- O4 îndeplinit: _da / nu_
-- Observații (rețea, întârzieri, erori în consolă):
+- O4 îndeplinit: **da**. Toate modificările au apărut pe celălalt dispozitiv în 3–5 s, în ambele direcții.
+- Observații: marja față de limită e mică (maximul observat atinge pragul de 5 s); la o rețea mai lentă, O4 poate fi depășit. Timpii individuali nu au fost notați, deci tabelul nu arată media.
 
 ## Limite cunoscute
 
