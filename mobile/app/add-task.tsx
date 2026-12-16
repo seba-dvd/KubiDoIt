@@ -5,17 +5,23 @@ import {
   validateNewTask,
   type NewTaskErrors,
 } from '@kubidoit/shared';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Button, Chip, HelperText, Switch, Text, TextInput } from 'react-native-paper';
 
 import { DueDateField } from '@/components/DueDateField';
 import { askReminderPermission, type ReminderPermission } from '@/lib/notifications';
+import { useGroups } from '@/state/groups-context';
 import { useTasks } from '@/state/tasks-context';
 
 export default function AddTaskScreen() {
   const { addTask, categories, error } = useTasks();
+  const { groups } = useGroups();
+  // Opened from „Grupuri” → „Adaugă”: that group is already chosen.
+  const params = useLocalSearchParams<{ groupId?: string }>();
+  /** `null` means a personal task (R8). */
+  const [groupId, setGroupId] = useState<string | null>(params.groupId ?? null);
   const [title, setTitle] = useState('');
   /** `null` means „Fără categorie”. */
   const [categoryId, setCategoryId] = useState<string | null>(null);
@@ -46,7 +52,14 @@ export default function AddTaskScreen() {
     setSaving(true);
     // A category deleted meanwhile is not sent.
     const category = categories.some((c) => c.id === categoryId) ? categoryId : null;
-    const ok = await addTask({ ...result.value, category_id: category, is_critical: critical });
+    // A group left meanwhile is not sent.
+    const group = groups.some((g) => g.id === groupId) ? groupId : null;
+    const ok = await addTask({
+      ...result.value,
+      category_id: category,
+      is_critical: critical,
+      group_id: group,
+    });
     setSaving(false);
     if (ok) router.back();
   }
@@ -100,6 +113,32 @@ export default function AddTaskScreen() {
           );
         })}
       </View>
+      {groups.length > 0 && (
+        <>
+          <Text variant="labelLarge" style={styles.label}>
+            Grup
+          </Text>
+          <View style={styles.chips} accessibilityRole="radiogroup">
+            {[{ id: null, name: 'Personală' }, ...groups].map((group) => {
+              const isSelected = groupId === group.id;
+              return (
+                <Chip
+                  key={group.id ?? 'personal'}
+                  icon={group.id ? 'account-group-outline' : 'account-outline'}
+                  selected={isSelected}
+                  mode={isSelected ? 'flat' : 'outlined'}
+                  disabled={saving}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: isSelected }}
+                  onPress={() => setGroupId(group.id)}
+                >
+                  {group.name}
+                </Chip>
+              );
+            })}
+          </View>
+        </>
+      )}
       <View style={styles.critical}>
         <Text variant="bodyLarge">Critic</Text>
         <Switch

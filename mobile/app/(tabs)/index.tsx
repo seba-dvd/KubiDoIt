@@ -29,6 +29,7 @@ import {
 import { CategoryDialog } from '@/components/CategoryDialog';
 import { TaskCard } from '@/components/TaskCard';
 import { useNow } from '@/hooks/useNow';
+import { useGroups } from '@/state/groups-context';
 import { useTasks } from '@/state/tasks-context';
 
 type Filter = 'all' | TaskStatus;
@@ -43,6 +44,7 @@ interface TaskSection {
 export default function TasksScreen() {
   const { tasks, categories, status, refreshing, error, reload, refresh, dismissError } =
     useTasks();
+  const { groups } = useGroups();
   const now = useNow();
   const theme = useTheme();
   const [filter, setFilter] = useState<Filter>('all');
@@ -203,6 +205,7 @@ export default function TasksScreen() {
             task={item}
             status={computeStatus(item, now)}
             category={categories.find((category) => category.id === item.category_id) ?? null}
+            groupLabel={groups.find((group) => group.id === item.group_id)?.name ?? null}
           />
         )}
         renderSectionHeader={({ section }) =>
