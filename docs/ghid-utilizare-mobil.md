@@ -44,8 +44,6 @@ La prima deschidere apare ecranul **Autentificare**. Introdu emailul și parola,
 
 Iconița cu ochi din câmpul de parolă arată sau ascunde parola.
 
-<img src="capturi/mobil/01-autentificare.png" alt="Ecranul Autentificare" width="280">
-
 ### Crearea unui cont
 
 1. Pe ecranul **Autentificare**, apasă **Înregistrare**, lângă „Nu ai cont?”.
@@ -53,8 +51,6 @@ Iconița cu ochi din câmpul de parolă arată sau ascunde parola.
 3. Apasă **Creează cont**. Primești un email de confirmare: deschide linkul din el ca să-ți activezi contul, apoi autentifică-te.
 
 Dacă emailul nu a sosit, verifică și folderul Spam, apoi apasă **Retrimite emailul**. Contul creat pe telefon merge și pe web, și invers.
-
-<img src="capturi/mobil/02-inregistrare.png" alt="Ecranul Înregistrare, cu lista de cerințe pentru parolă" width="280">
 
 ### Am uitat parola
 
@@ -81,8 +77,6 @@ La **Termen**, pe Android apeși **Data** și apoi **Ora**, fiecare cu fereastra
 
 Apasă **Adaugă**. Fereastra se închide și activitatea apare în listă. Dacă salvarea nu reușește, de exemplu fără internet, apare un mesaj și ce ai scris rămâne în formular.
 
-<img src="capturi/mobil/03-activitate-noua.png" alt="Fereastra Activitate nouă" width="280">
-
 ### Lista de activități
 
 Fiecare activitate apare pe un card cu titlul, termenul și statusul. Bordura din stânga are culoarea statusului. Activitățile critice au eticheta roșie **Critic**, iar cele de grup au eticheta cu numele grupului.
@@ -92,8 +86,6 @@ Primele în listă sunt activitățile restante, apoi cele care urmează, cele c
 Butoanele **Toate**, **Restant**, **Urmează**, **Complet** și **Anulat** de deasupra listei arată câte activități are fiecare status. Atinge unul ca să filtrezi lista.
 
 Trage lista în jos ca să o reîncarci (pull-to-refresh).
-
-<img src="capturi/mobil/04-activitati.png" alt="Tabul Activități" width="280">
 
 ### Ștergerea
 
@@ -122,8 +114,6 @@ Categoriile **Muncă**, **Școală** și **Sală** există pentru toți. Poți a
 
 Comutatorul **Grupează** împarte lista în câte o secțiune pentru fiecare categorie, cu numărul de activități. „Fără categorie” e ultima.
 
-<img src="capturi/mobil/05-categorii.png" alt="Lista filtrată pe categorii și grupată" width="280">
-
 ### Categorie nouă
 
 1. Atinge **+ categorie nouă**, la capătul rândului de categorii.
@@ -140,8 +130,6 @@ Pentru o activitate importantă, pornește **Critic** în fereastra **Activitate
 - Dacă până la termen a rămas mai puțin de o oră, notificarea apare imediat, o singură dată.
 - O activitate ștearsă sau marcată **Complet** ori **Anulat** nu mai trimite notificarea. Dacă o reactivezi, reminderul revine. Schimbările făcute pe web mută și ele reminderul: imediat, dacă aplicația e deschisă, altfel la următoarea deschidere.
 - Dacă notificările sunt blocate, sub **Critic** apare o explicație. Le poți permite din setările telefonului, la aplicația KubiDoIt, apoi **Notificări**.
-
-<img src="capturi/mobil/06-notificare.png" alt="Notificarea pentru o activitate critică" width="280">
 
 ## Grupurile
 
@@ -170,8 +158,6 @@ Dacă apare „Nu există niciun grup cu acest cod.”, verifică codul cu cel c
 
 Trage ecranul în jos ca să reîncarci grupul, membrii și activitățile.
 
-<img src="capturi/mobil/07-grupuri.png" alt="Tabul Grupuri, cu codul de invitație, membrii și activitățile comune" width="280">
-
 ## Statisticile
 
 Tabul **Statistici** arată, pentru toate activitățile tale:
@@ -181,8 +167,6 @@ Tabul **Statistici** arată, pentru toate activitățile tale:
 - totalul activităților.
 
 Cifrele se actualizează imediat ce schimbi statusul unei activități.
-
-<img src="capturi/mobil/08-statistici.png" alt="Tabul Statistici" width="280">
 
 ## Profilul
 
