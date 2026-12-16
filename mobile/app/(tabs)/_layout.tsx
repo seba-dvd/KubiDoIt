@@ -18,6 +18,10 @@ export default function TabLayout() {
         options={{ title: 'Activități', tabBarIcon: tabIcon('format-list-checks') }}
       />
       <Tabs.Screen
+        name="groups"
+        options={{ title: 'Grupuri', tabBarIcon: tabIcon('account-group') }}
+      />
+      <Tabs.Screen
         name="stats"
         options={{ title: 'Statistici', tabBarIcon: tabIcon('chart-bar') }}
       />

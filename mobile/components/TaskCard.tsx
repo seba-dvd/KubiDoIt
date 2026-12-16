@@ -19,9 +19,11 @@ interface TaskCardProps {
   status: TaskStatus;
   /** The task's category, shown as a label under the deadline. */
   category?: Category | null;
+  /** For a group task (R8): its group, e.g. „Maria · Familia”, shown as a label. */
+  groupLabel?: string | null;
 }
 
-export function TaskCard({ task, status, category = null }: TaskCardProps) {
+export function TaskCard({ task, status, category = null, groupLabel = null }: TaskCardProps) {
   const { removeTask, setTaskStatus } = useTasks();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const theme = useTheme();
@@ -48,6 +50,13 @@ export function TaskCard({ task, status, category = null }: TaskCardProps) {
           <View style={[styles.tag, { backgroundColor: theme.colors.errorContainer }]}>
             <Text variant="labelMedium" style={{ color: theme.colors.onErrorContainer }}>
               Critic
+            </Text>
+          </View>
+        )}
+        {groupLabel && (
+          <View style={[styles.tag, { backgroundColor: theme.colors.tertiaryContainer }]}>
+            <Text variant="labelMedium" style={{ color: theme.colors.onTertiaryContainer }}>
+              {groupLabel}
             </Text>
           </View>
         )}

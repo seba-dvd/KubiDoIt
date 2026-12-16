@@ -21,6 +21,7 @@ import {
 
 import { useAuth } from '@/state/auth-context';
 import { AuthProvider } from '@/state/AuthProvider';
+import { GroupsProvider } from '@/state/GroupsProvider';
 import { TasksProvider } from '@/state/TasksProvider';
 
 export { ErrorBoundary } from 'expo-router';
@@ -88,16 +89,18 @@ function RootNavigator() {
   return (
     <View style={styles.root}>
       <TasksProvider>
-        <Stack>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="login" options={{ headerShown: false }} />
-          <Stack.Screen name="am-uitat-parola" options={{ title: 'Am uitat parola' }} />
-          <Stack.Screen name="parola-noua" options={{ title: 'Parolă nouă' }} />
-          <Stack.Screen
-            name="add-task"
-            options={{ presentation: 'modal', title: 'Activitate nouă' }}
-          />
-        </Stack>
+        <GroupsProvider>
+          <Stack>
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen name="login" options={{ headerShown: false }} />
+            <Stack.Screen name="am-uitat-parola" options={{ title: 'Am uitat parola' }} />
+            <Stack.Screen name="parola-noua" options={{ title: 'Parolă nouă' }} />
+            <Stack.Screen
+              name="add-task"
+              options={{ presentation: 'modal', title: 'Activitate nouă' }}
+            />
+          </Stack>
+        </GroupsProvider>
       </TasksProvider>
 
       {(loading || needsLoginRedirect) && (
