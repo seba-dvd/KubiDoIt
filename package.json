@@ -20,7 +20,8 @@
     "lint": "eslint .",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "test:e2e": "npm run test:e2e -w @kubidoit/web"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

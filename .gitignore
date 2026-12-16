@@ -53,3 +53,6 @@ Thumbs.db
 
 # Note locale pentru Claude Code (nu se publică)
 CLAUDE.local.md
+
+test-results/
+playwright-report/
