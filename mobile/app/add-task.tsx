@@ -1,4 +1,5 @@
 import {
+  NO_CATEGORY_LABEL,
   TITLE_MAX_LENGTH,
   tomorrowAtNoon,
   validateNewTask,
@@ -6,15 +7,17 @@ import {
 } from '@kubidoit/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
-import { Button, HelperText, TextInput } from 'react-native-paper';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Button, Chip, HelperText, Text, TextInput } from 'react-native-paper';
 
 import { DueDateField } from '@/components/DueDateField';
 import { useTasks } from '@/state/tasks-context';
 
 export default function AddTaskScreen() {
-  const { addTask, error } = useTasks();
+  const { addTask, categories, error } = useTasks();
   const [title, setTitle] = useState('');
+  /** `null` means „Fără categorie”. */
+  const [categoryId, setCategoryId] = useState<string | null>(null);
   const [due, setDue] = useState(() => tomorrowAtNoon());
   const [errors, setErrors] = useState<NewTaskErrors>({});
   const [saving, setSaving] = useState(false);
@@ -32,7 +35,9 @@ export default function AddTaskScreen() {
 
     setErrors({});
     setSaving(true);
-    const ok = await addTask(result.value);
+    // A category deleted meanwhile is not sent.
+    const category = categories.some((c) => c.id === categoryId) ? categoryId : null;
+    const ok = await addTask({ ...result.value, category_id: category });
     setSaving(false);
     if (ok) router.back();
   }
@@ -64,6 +69,28 @@ export default function AddTaskScreen() {
       <HelperText type="error" visible={Boolean(errors.due_at)}>
         {errors.due_at}
       </HelperText>
+      <Text variant="labelLarge" style={styles.label}>
+        Categorie
+      </Text>
+      <View style={styles.chips} accessibilityRole="radiogroup">
+        {[{ id: null, name: NO_CATEGORY_LABEL }, ...categories].map((category) => {
+          const isSelected = categoryId === category.id;
+          return (
+            <Chip
+              key={category.id ?? 'none'}
+              selected={isSelected}
+              showSelectedCheck
+              mode={isSelected ? 'flat' : 'outlined'}
+              disabled={saving}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: isSelected }}
+              onPress={() => setCategoryId(category.id)}
+            >
+              {category.name}
+            </Chip>
+          );
+        })}
+      </View>
       {error && (
         <HelperText type="error" visible>
           {error}
@@ -86,4 +113,6 @@ export default function AddTaskScreen() {
 
 const styles = StyleSheet.create({
   container: { padding: 16, gap: 4 },
+  label: { marginTop: 4 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4, marginBottom: 16 },
 });
