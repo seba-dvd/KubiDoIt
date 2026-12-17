@@ -1,4 +1,11 @@
-import type { Task } from './types';
+import { countLabel } from './format';
+import {
+  completionRate,
+  countByStatus,
+  getCompletedThisWeekCount,
+  getCompletedTodayCount,
+} from './stats';
+import type { Task, TaskStatus } from './types';
 
 /** The period chosen on the Statistici page (R7). */
 export type StatsPeriod = 'today' | 'week';
@@ -6,6 +13,12 @@ export type StatsPeriod = 'today' | 'week';
 export const STATS_PERIOD_LABELS: Record<StatsPeriod, string> = {
   today: 'Azi',
   week: 'Săptămâna aceasta',
+};
+
+/** Title of the completed counter, per period. */
+export const STATS_COMPLETED_LABELS: Record<StatsPeriod, string> = {
+  today: 'Finalizate azi',
+  week: 'Finalizate săptămâna aceasta',
 };
 
 const TIME_ZONE = 'Europe/Bucharest';
@@ -66,4 +79,39 @@ export function formatPeriod(period: StatsPeriod, now: Date): string {
   if (a.year !== b.year) return `${a.date} ${a.month} ${a.year} – ${b.date} ${b.month} ${b.year}`;
   if (a.month !== b.month) return `${a.date} ${a.month} – ${b.date} ${b.month} ${b.year}`;
   return `${a.date}–${b.date} ${b.month} ${b.year}`;
+}
+
+/** Everything the Statistici page shows for a period, so web and mobile show the same numbers. */
+export interface PeriodStats {
+  /** Tasks marked Complet in the period (the M4.1 counters). */
+  completed: number;
+  /** Tasks whose deadline falls in the period. */
+  total: number;
+  /** Those tasks, per status. */
+  counts: Record<TaskStatus, number>;
+  /** Share of those tasks that are complete, canceled ones left out; `null` if none is left to do. */
+  rate: number | null;
+}
+
+export function getPeriodStats(
+  tasks: readonly Task[],
+  period: StatsPeriod,
+  now: Date,
+): PeriodStats {
+  const inPeriod = filterByPeriod(tasks, period, now);
+  return {
+    completed:
+      period === 'today'
+        ? getCompletedTodayCount(tasks, now)
+        : getCompletedThisWeekCount(tasks, now),
+    total: inPeriod.length,
+    counts: countByStatus(inPeriod, now),
+    rate: completionRate(inPeriod, now),
+  };
+}
+
+/** „Total: 5 activități cu termen în această săptămână.” */
+export function formatPeriodTotal(total: number, period: StatsPeriod): string {
+  const due = period === 'today' ? 'azi' : 'în această săptămână';
+  return `Total: ${countLabel(total, 'activitate', 'activități')} cu termen ${due}.`;
 }

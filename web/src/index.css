@@ -794,7 +794,7 @@ a.btn--block {
 
 .segmented {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr 2fr;
   max-width: 420px;
   overflow: hidden;
   border: 1px solid var(--border);

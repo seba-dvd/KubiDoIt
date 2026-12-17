@@ -1,11 +1,8 @@
 import {
-  completionRate,
-  countByStatus,
-  countLabel,
-  filterByPeriod,
   formatPeriod,
-  getCompletedThisWeekCount,
-  getCompletedTodayCount,
+  formatPeriodTotal,
+  getPeriodStats,
+  STATS_COMPLETED_LABELS,
   STATS_PERIOD_LABELS,
   STATUS_COLORS,
   STATUS_LABELS,
@@ -41,12 +38,8 @@ export function StatsPage() {
     );
   }
 
-  // Every number comes from @kubidoit/shared: completed counts (M4.1), then the tasks due in the period.
-  const completed =
-    period === 'today' ? getCompletedTodayCount(tasks, now) : getCompletedThisWeekCount(tasks, now);
-  const inPeriod = filterByPeriod(tasks, period, now);
-  const counts = countByStatus(inPeriod, now);
-  const rate = completionRate(inPeriod, now);
+  // Every number comes from @kubidoit/shared, the same function as the mobile Statistici tab.
+  const { completed, total, counts, rate } = getPeriodStats(tasks, period, now);
   const percent = rate === null ? null : Math.round(rate * 100);
 
   return (
@@ -68,9 +61,7 @@ export function StatsPage() {
       </div>
 
       <div className="card stats-summary">
-        <p className="muted">
-          {period === 'today' ? 'Finalizate azi' : 'Finalizate săptămâna aceasta'}
-        </p>
+        <p className="muted">{STATS_COMPLETED_LABELS[period]}</p>
         <p className="stats-summary__value">{completed}</p>
         <p className="muted stats-summary__period">{formatPeriod(period, now)}</p>
       </div>
@@ -111,10 +102,7 @@ export function StatsPage() {
           </li>
         ))}
       </ul>
-      <p className="muted">
-        Total: {countLabel(inPeriod.length, 'activitate', 'activități')} cu termen{' '}
-        {period === 'today' ? 'azi' : 'în această săptămână'}.
-      </p>
+      <p className="muted">{formatPeriodTotal(total, period)}</p>
     </section>
   );
 }
