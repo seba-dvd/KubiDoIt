@@ -113,6 +113,20 @@ export function TasksProvider({ children }: { children: ReactNode }) {
         setLoaded(null);
         setReloads((count) => count + 1);
       },
+      // Joining, leaving or deleting a group changes which tasks the user can see (R8).
+      refresh: async () => {
+        if (!supabase || !userId) return;
+        try {
+          const [taskRows, categoryRows] = await Promise.all([
+            listTasks(supabase),
+            listCategories(supabase),
+          ]);
+          dispatch({ type: 'replaced', tasks: taskRows });
+          setCategories([...categoryRows].sort(byName));
+        } catch {
+          setActionError(`Nu am putut reîncărca activitățile. ${CHECK_CONNECTION}`);
+        }
+      },
       dismissError: () => setActionError(null),
 
       addTask: async (input) => {
@@ -179,7 +193,7 @@ export function TasksProvider({ children }: { children: ReactNode }) {
         });
       },
     };
-  }, [tasks, categories, status, actionError, isDemo]);
+  }, [tasks, categories, status, actionError, isDemo, userId]);
 
   return <TasksContext value={value}>{children}</TasksContext>;
 }

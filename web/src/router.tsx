@@ -4,6 +4,7 @@ import { AppLayout } from './components/AppLayout';
 import { RequireAuth } from './components/RequireAuth';
 import { AccountPage } from './pages/AccountPage';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
+import { GroupsPage } from './pages/GroupsPage';
 import { LoginPage } from './pages/LoginPage';
 import { NewPasswordPage } from './pages/NewPasswordPage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -25,6 +26,7 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <Navigate to="/tasks" replace /> },
           { path: 'tasks', element: <TasksPage /> },
+          { path: 'groups', element: <GroupsPage /> },
           { path: 'stats', element: <StatsPage /> },
           { path: 'account', element: <AccountPage /> },
         ],

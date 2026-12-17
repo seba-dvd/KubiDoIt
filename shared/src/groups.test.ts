@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  allowedCategoriesForTask,
   describeGroupError,
   GROUP_NAME_MAX_LENGTH,
+  GROUP_ROLE_LABELS,
+  memberDisplayName,
   normalizeInviteCode,
   validateGroupName,
   validateInviteCode,
@@ -57,5 +60,34 @@ describe('describeGroupError', () => {
 
   it('falls back to a generic message', () => {
     expect(describeGroupError({ message: 'boom' })).toBe('A apărut o eroare. Încearcă din nou.');
+  });
+});
+
+describe('group members', () => {
+  it('shows the display name, else the email, else „Membru”', () => {
+    expect(
+      memberDisplayName({ profile: { display_name: 'Maria', email: 'maria@exemplu.ro' } }),
+    ).toBe('Maria');
+    expect(memberDisplayName({ profile: { display_name: '', email: 'ion@exemplu.ro' } })).toBe(
+      'ion@exemplu.ro',
+    );
+    expect(memberDisplayName({ profile: null })).toBe('Membru');
+  });
+
+  it('names the roles in Romanian', () => {
+    expect(GROUP_ROLE_LABELS).toEqual({ owner: 'Administrator', member: 'Membru' });
+  });
+});
+
+describe('allowedCategoriesForTask', () => {
+  const work = { id: 'work', user_id: null };
+  const own = { id: 'own', user_id: 'user-1' };
+
+  it('a personal task may take any category', () => {
+    expect(allowedCategoriesForTask([work, own], null)).toEqual([work, own]);
+  });
+
+  it('a group task only takes the predefined ones', () => {
+    expect(allowedCategoriesForTask([work, own], 'group-1')).toEqual([work]);
   });
 });

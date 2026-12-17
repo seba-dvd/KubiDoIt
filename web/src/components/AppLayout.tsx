@@ -61,6 +61,9 @@ export function AppLayout() {
             <NavLink to="/tasks" onClick={closeMenu}>
               Activități
             </NavLink>
+            <NavLink to="/groups" onClick={closeMenu}>
+              Grupuri
+            </NavLink>
             <NavLink to="/stats" onClick={closeMenu}>
               Statistici
             </NavLink>

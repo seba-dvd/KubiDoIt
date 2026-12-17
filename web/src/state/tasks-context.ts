@@ -13,6 +13,8 @@ export interface TasksContextValue {
   error: string | null;
   /** Loads the list again (after a failed load). */
   reload: () => void;
+  /** Loads the list again in the background, without the loading state (after a group change). */
+  refresh: () => Promise<void>;
   /** Hides the message of a failed change. */
   dismissError: () => void;
   /** Expects input already checked with `validateNewTask`. Resolves to `false` if it was not saved. */
