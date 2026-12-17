@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { filterByPeriod, formatPeriod, getPeriodDays, romanianDay } from './periods';
+import {
+  filterByPeriod,
+  formatPeriod,
+  formatPeriodTotal,
+  getPeriodDays,
+  getPeriodStats,
+  romanianDay,
+} from './periods';
 import type { Task } from './types';
 
 const task = (id: string, due_at: string): Task => ({
@@ -87,6 +94,59 @@ describe('formatPeriod', () => {
     );
     expect(formatPeriod('week', new Date('2026-12-30T10:00:00Z'))).toBe(
       '28 decembrie 2026 – 3 ianuarie 2027',
+    );
+  });
+});
+
+describe('getPeriodStats', () => {
+  const now = new Date('2026-12-02T13:00:00Z'); // Wednesday, 15:00 in Romania
+  const tasks: Task[] = [
+    {
+      ...task('done-today', '2026-12-02T08:00:00Z'),
+      manual_status: 'completed',
+      completed_at: '2026-12-02T09:00:00Z',
+    },
+    task('later-today', '2026-12-02T18:00:00Z'),
+    task('overdue-monday', '2026-11-30T08:00:00Z'),
+    { ...task('canceled-friday', '2026-12-04T08:00:00Z'), manual_status: 'canceled' },
+    {
+      ...task('done-monday-due-next-week', '2026-12-08T08:00:00Z'),
+      manual_status: 'completed',
+      completed_at: '2026-11-30T10:00:00Z',
+    },
+  ];
+
+  it('today: the tasks due today, and what was finished today', () => {
+    expect(getPeriodStats(tasks, 'today', now)).toEqual({
+      completed: 1,
+      total: 2,
+      counts: { overdue: 0, upcoming: 1, completed: 1, canceled: 0 },
+      rate: 0.5,
+    });
+  });
+
+  it('this week: the tasks due this week; finished ones count even if due later', () => {
+    expect(getPeriodStats(tasks, 'week', now)).toEqual({
+      completed: 2,
+      total: 4,
+      counts: { overdue: 1, upcoming: 1, completed: 1, canceled: 1 },
+      rate: 1 / 3,
+    });
+  });
+
+  it('no rate when the period has nothing left to do', () => {
+    expect(getPeriodStats([], 'today', now).rate).toBeNull();
+  });
+});
+
+describe('formatPeriodTotal', () => {
+  it('writes the „Total” line with the Romanian plural', () => {
+    expect(formatPeriodTotal(1, 'today')).toBe('Total: 1 activitate cu termen azi.');
+    expect(formatPeriodTotal(5, 'week')).toBe(
+      'Total: 5 activități cu termen în această săptămână.',
+    );
+    expect(formatPeriodTotal(20, 'week')).toBe(
+      'Total: 20 de activități cu termen în această săptămână.',
     );
   });
 });
