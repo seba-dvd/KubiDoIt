@@ -1,5 +1,28 @@
+import type { Category, GroupMember, GroupRole } from './types';
+
 /** Same limit as the `name` check constraint on `public.groups`. */
 export const GROUP_NAME_MAX_LENGTH = 60;
+
+export const GROUP_ROLE_LABELS: Record<GroupRole, string> = {
+  owner: 'Administrator',
+  member: 'Membru',
+};
+
+/** The name shown for a group member: display name, else email, else „Membru”. */
+export function memberDisplayName(member: Pick<GroupMember, 'profile'>): string {
+  return member.profile?.display_name || member.profile?.email || 'Membru';
+}
+
+/**
+ * The categories a new task may have. A group task only takes the predefined ones
+ * (Muncă, Școală, Sală): the database refuses a personal category on a group task.
+ */
+export function allowedCategoriesForTask<T extends Pick<Category, 'user_id'>>(
+  categories: readonly T[],
+  groupId: string | null | undefined,
+): T[] {
+  return groupId ? categories.filter((category) => category.user_id === null) : [...categories];
+}
 
 /** Invite codes are 10 hex characters; users may type them in lower case or with spaces. */
 export function normalizeInviteCode(code: string): string {

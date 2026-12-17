@@ -15,9 +15,11 @@ interface TaskItemProps {
   status: TaskStatus;
   /** The task's category, shown as a label under the deadline (as on mobile). */
   category: Category | null;
+  /** For a group task (R8): its group, e.g. „Familia” or „Maria · Familia”, shown as a label. */
+  groupLabel?: string | null;
 }
 
-export function TaskItem({ task, status, category }: TaskItemProps) {
+export function TaskItem({ task, status, category, groupLabel = null }: TaskItemProps) {
   const { removeTask, setTaskStatus } = useTasks();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const isClosed = status === 'completed' || status === 'canceled';
@@ -32,9 +34,10 @@ export function TaskItem({ task, status, category }: TaskItemProps) {
         <p className="task__due muted">
           Termen: <time dateTime={task.due_at}>{formatDue(task.due_at)}</time>
         </p>
-        {(category || task.is_critical) && (
+        {(category || task.is_critical || groupLabel) && (
           <div className="task__tags">
             {task.is_critical && <span className="critical-tag">Critic</span>}
+            {groupLabel && <span className="group-tag">{groupLabel}</span>}
             {category && <span className="category-tag">{category.name}</span>}
           </div>
         )}

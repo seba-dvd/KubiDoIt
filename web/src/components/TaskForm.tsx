@@ -1,4 +1,5 @@
 import {
+  allowedCategoriesForTask,
   TITLE_MAX_LENGTH,
   toDateTimeLocalValue,
   tomorrowAtNoon,
@@ -6,12 +7,14 @@ import {
   type NewTaskErrors,
 } from '@kubidoit/shared';
 import { useRef, useState, type FormEvent, type RefObject } from 'react';
+import { useSearchParams } from 'react-router';
 
 import {
   askReminderPermission,
   getReminderPermission,
   type ReminderPermission,
 } from '../lib/notifications';
+import { useGroups } from '../state/groups-context';
 import { useTasks } from '../state/tasks-context';
 
 interface TaskFormProps {
@@ -21,10 +24,25 @@ interface TaskFormProps {
 
 export function TaskForm({ titleInputRef }: TaskFormProps) {
   const { addTask, categories } = useTasks();
+  const { groups } = useGroups();
+  const [searchParams] = useSearchParams();
+  // Opened from „Grupuri” → „Adaugă” (/tasks?grup=…): that group is already chosen.
+  const groupFromLink = searchParams.get('grup') ?? '';
   const dueInputRef = useRef<HTMLInputElement>(null);
   const [title, setTitle] = useState('');
   /** `''` means „Fără categorie”. */
   const [categoryId, setCategoryId] = useState('');
+  /** `''` means a personal task (R8). */
+  const [groupId, setGroupId] = useState(groupFromLink);
+  // A group task only takes the predefined categories (the database refuses the others).
+  const choosableCategories = allowedCategoriesForTask(categories, groupId);
+
+  function handleGroupChange(next: string) {
+    setGroupId(next);
+    if (!allowedCategoriesForTask(categories, next).some((c) => c.id === categoryId)) {
+      setCategoryId('');
+    }
+  }
   const [critical, setCritical] = useState(false);
   const [permission, setPermission] = useState<ReminderPermission>(getReminderPermission);
   const [due, setDue] = useState(() => toDateTimeLocalValue(tomorrowAtNoon()));
@@ -47,9 +65,17 @@ export function TaskForm({ titleInputRef }: TaskFormProps) {
       return;
     }
     setSaving(true);
-    // A category deleted meanwhile is not sent.
-    const category = categories.some((c) => c.id === categoryId) ? categoryId : null;
-    const saved = await addTask({ ...result.value, category_id: category, is_critical: critical });
+    // A group left meanwhile, or a category deleted meanwhile, is not sent.
+    const group = groups.some((g) => g.id === groupId) ? groupId : null;
+    const category = allowedCategoriesForTask(categories, group).some((c) => c.id === categoryId)
+      ? categoryId
+      : null;
+    const saved = await addTask({
+      ...result.value,
+      category_id: category,
+      is_critical: critical,
+      group_id: group,
+    });
     setSaving(false);
     // Not saved (e.g. no connection): keep what was typed; the page shows the error.
     if (!saved) return;
@@ -60,13 +86,19 @@ export function TaskForm({ titleInputRef }: TaskFormProps) {
   }
 
   return (
-    <form className="card task-form" onSubmit={handleSubmit} noValidate>
+    <form
+      className={groups.length > 0 ? 'card task-form task-form--groups' : 'card task-form'}
+      onSubmit={handleSubmit}
+      noValidate
+    >
       <div className="field task-form__title">
         <label htmlFor="task-title">Activitate nouă</label>
         <input
           ref={titleInputRef}
           id="task-title"
           className="input"
+          // Coming from „Grupuri” → „Adaugă”: straight to the title.
+          autoFocus={groupFromLink !== ''}
           required
           value={title}
           onChange={(event) => setTitle(event.target.value)}
@@ -90,13 +122,31 @@ export function TaskForm({ titleInputRef }: TaskFormProps) {
           onChange={(event) => setCategoryId(event.target.value)}
         >
           <option value="">Fără categorie</option>
-          {categories.map((category) => (
+          {choosableCategories.map((category) => (
             <option key={category.id} value={category.id}>
               {category.name}
             </option>
           ))}
         </select>
       </div>
+      {groups.length > 0 && (
+        <div className="field">
+          <label htmlFor="task-group">Grup</label>
+          <select
+            id="task-group"
+            className="input"
+            value={groupId}
+            onChange={(event) => handleGroupChange(event.target.value)}
+          >
+            <option value="">Personală</option>
+            {groups.map((group) => (
+              <option key={group.id} value={group.id}>
+                {group.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       <div className="field">
         <label htmlFor="task-due">Termen</label>
         <input
