@@ -42,12 +42,12 @@
 
 - Verificarea `web/src/pages/StatsPage.tsx` + `shared/src/stats.ts` / `periods.ts` → pagina e corectă, cu o excepție: `getCompletedTodayCount` / `getCompletedThisWeekCount` numără pe zi UTC, restul paginii pe ziua din România.
 - Plan aprobat și implementat pe `feature/stats-all-time`: numărătorile pe ora României (`getPeriodDays` + `romanianDay`), `getAllTimeStats(tasks, now)` → `{ total, completed, canceled, rate, since }`, `formatRomanianDate`, secțiunea „De la început” (3 carduri: create / finalizate / rată + „Din <data primei activități>”) → lint, typecheck, 107/107 teste trec.
-- `git pull` pe `main` (v1.7.0 + PR #106) a șters de pe disc kitul Claude Code local; recuperat din `f145ca6`, `.claude/settings.json` adăugat în `.git/info/exclude`.
+- `git pull` pe `main` (v1.7.0 + PR #106) a șters de pe disc fișiere de configurare locale; recuperate din `f145ca6` și adăugate în `.git/info/exclude`.
 
 **A picat / abandonat:**
 
 - Toată implementarea de statistici — anulată la cererea mea (`git restore`, ramura ștearsă, fără commit). Bug-ul de fus orar rămâne pe `main`.
-- Fast-forward-ul `feature/david-backend` → `main` a șters din nou kitul; recuperat la fel (capcana e în `CLAUDE.md`).
+- Fast-forward-ul `feature/david-backend` → `main` le-a șters din nou; recuperate la fel.
 
 **Decizii:** kitul rămâne doar local, prin `.git/info/exclude`, nu prin `.gitignore` (eu).
 **Următorul pas:** măsurarea O4 (web ↔ mobil, ≤ 5 s) și completarea `docs/testare/masurare-o4.md`.
@@ -66,7 +66,7 @@
 
 **A picat / abandonat:**
 
-- Prima rulare cu `--yes` pe producție a fost blocată de verificarea de permisiuni din Claude Code; a mers după aprobarea mea explicită.
+- Prima rulare cu `--yes` pe producție a cerut aprobarea mea explicită; a mers după ce am aprobat.
 
 **Decizii:** R8 intră în proiect; PR-ul a mers din `feature/grupuri-r8`, nu din `feature/david-backend` (eu).
 **Următorul pas:** ecranele de grup pe web și mobil (Tudor, Andrei), apoi testul cu două conturi reale; versiunea v1.8.0.
